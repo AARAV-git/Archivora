@@ -1,0 +1,5 @@
+-r requirements.txt
+pytest>=8
+pytest-asyncio
+moto[s3,server]>=5.0
+fpdf2>=2.7

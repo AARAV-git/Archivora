@@ -1,0 +1,258 @@
+11.2 Complete Project Folder Hierarchy
+
+The following represents the proposed project-wide folder structure:
+
+archivora/
+│
+├── frontend/                       # Next.js Application (Vercel)
+│   │
+│   ├── public/
+│   │   ├── images/
+│   │   ├── icons/
+│   │   └── assets/
+│   │
+│   ├── src/
+│   │   ├── app/                    # Next.js App Router
+│   │   │   ├── layout.tsx
+│   │   │   ├── page.tsx
+│   │   │   ├── loading.tsx
+│   │   │   ├── error.tsx
+│   │   │   ├── not-found.tsx
+│   │   │   │
+│   │   │   ├── (auth)/
+│   │   │   │   ├── login/page.tsx
+│   │   │   │   └── register/page.tsx
+│   │   │   │
+│   │   │   ├── dashboard/
+│   │   │   │   └── page.tsx
+│   │   │   │
+│   │   │   ├── submit/
+│   │   │   │   ├── link/page.tsx
+│   │   │   │   └── screenshot/page.tsx
+│   │   │   │
+│   │   │   ├── repository/
+│   │   │   │   ├── page.tsx
+│   │   │   │   ├── [domainSlug]/page.tsx
+│   │   │   │   └── [domainSlug]/[topicSlug]/page.tsx
+│   │   │   │
+│   │   │   ├── content/
+│   │   │   │   └── [contentId]/page.tsx
+│   │   │   │
+│   │   │   ├── processing/
+│   │   │   │   ├── page.tsx
+│   │   │   │   └── [jobId]/page.tsx
+│   │   │   │
+│   │   │   ├── search/
+│   │   │   │   └── page.tsx
+│   │   │   │
+│   │   │   └── settings/
+│   │   │       └── page.tsx
+│   │   │
+│   │   ├── components/
+│   │   │   ├── ui/
+│   │   │   ├── layout/
+│   │   │   ├── dashboard/
+│   │   │   ├── submission/
+│   │   │   ├── repository/
+│   │   │   ├── content/
+│   │   │   ├── processing/
+│   │   │   ├── search/
+│   │   │   └── common/
+│   │   │
+│   │   ├── lib/
+│   │   │   ├── api/
+│   │   │   │   ├── client.ts
+│   │   │   │   ├── auth.ts
+│   │   │   │   ├── ingestion.ts
+│   │   │   │   ├── content.ts
+│   │   │   │   ├── processing.ts
+│   │   │   │   ├── repository.ts
+│   │   │   │   ├── search.ts
+│   │   │   │   └── files.ts
+│   │   │   │
+│   │   │   ├── hooks/
+│   │   │   │   ├── useAuth.ts
+│   │   │   │   ├── useIngestion.ts
+│   │   │   │   ├── useProcessing.ts
+│   │   │   │   ├── useSearch.ts
+│   │   │   │   └── useSSE.ts
+│   │   │   │
+│   │   │   ├── utils/
+│   │   │   └── validators/
+│   │   │
+│   │   ├── stores/
+│   │   │   ├── authStore.ts
+│   │   │   ├── uiStore.ts
+│   │   │   ├── submissionStore.ts
+│   │   │   └── processingStore.ts
+│   │   │
+│   │   ├── types/
+│   │   └── styles/
+│   │       └── globals.css
+│   │
+│   ├── tests/
+│   │   ├── components/
+│   │   └── e2e/
+│   │
+│   ├── package.json
+│   ├── tsconfig.json
+│   ├── next.config.ts
+│   ├── postcss.config.mjs
+│   ├── eslint.config.mjs
+│   └── .env.example
+│
+├── backend/                        # FastAPI Application (Render)
+│   │
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── config.py
+│   │   ├── dependencies.py
+│   │   │
+│   │   ├── api/
+│   │   │   └── v1/
+│   │   │       ├── router.py
+│   │   │       ├── auth.py
+│   │   │       ├── ingestion.py
+│   │   │       ├── content.py
+│   │   │       ├── processing.py
+│   │   │       ├── repository.py
+│   │   │       ├── search.py
+│   │   │       ├── files.py
+│   │   │       └── settings.py
+│   │   │
+│   │   ├── models/
+│   │   │   ├── user.py
+│   │   │   ├── content.py
+│   │   │   ├── source.py
+│   │   │   ├── attachment.py
+│   │   │   ├── domain.py
+│   │   │   ├── topic.py
+│   │   │   ├── analysis.py
+│   │   │   ├── embedding.py
+│   │   │   ├── processing_job.py
+│   │   │   ├── storage_object.py
+│   │   │   └── audit_log.py
+│   │   │
+│   │   ├── schemas/
+│   │   │   ├── auth.py
+│   │   │   ├── ingestion.py
+│   │   │   ├── content.py
+│   │   │   ├── attachment.py
+│   │   │   ├── processing.py
+│   │   │   ├── repository.py
+│   │   │   ├── search.py
+│   │   │   └── ai_output.py
+│   │   │
+│   │   ├── services/
+│   │   │   ├── ingestion/
+│   │   │   │   ├── url_ingestion.py
+│   │   │   │   ├── screenshot_ingestion.py
+│   │   │   │   └── duplicate_detection.py
+│   │   │   │
+│   │   │   ├── extraction/
+│   │   │   │   ├── text_extraction.py
+│   │   │   │   └── ocr.py
+│   │   │   │
+│   │   │   ├── intelligence/
+│   │   │   │   ├── analysis.py
+│   │   │   │   ├── summarization.py
+│   │   │   │   ├── classification.py
+│   │   │   │   └── embeddings.py
+│   │   │   │
+│   │   │   ├── repository.py
+│   │   │   ├── search.py
+│   │   │   ├── content.py
+│   │   │   └── validation.py
+│   │   │
+│   │   ├── repositories/
+│   │   │   ├── user_repository.py
+│   │   │   ├── content_repository.py
+│   │   │   ├── job_repository.py
+│   │   │   └── storage_repository.py
+│   │   │
+│   │   ├── tasks/
+│   │   │   ├── celery_app.py
+│   │   │   ├── orchestrator.py
+│   │   │   ├── ingestion_tasks.py
+│   │   │   ├── extraction_tasks.py
+│   │   │   ├── analysis_tasks.py
+│   │   │   ├── embedding_tasks.py
+│   │   │   └── callbacks.py
+│   │   │
+│   │   ├── integrations/
+│   │   │   ├── gemini/
+│   │   │   │   ├── client.py
+│   │   │   │   └── prompts.py
+│   │   │   │
+│   │   │   ├── cloudflare_r2/
+│   │   │   │   └── client.py
+│   │   │   │
+│   │   │   └── redis/
+│   │   │       └── client.py
+│   │   │
+│   │   ├── core/
+│   │   │   ├── security.py
+│   │   │   ├── exceptions.py
+│   │   │   ├── logging.py
+│   │   │   ├── events.py
+│   │   │   ├── rate_limit.py
+│   │   │   └── middleware.py
+│   │   │
+│   │   └── db/
+│   │       ├── session.py
+│   │       └── base.py
+│   │
+│   ├── alembic/
+│   │   ├── env.py
+│   │   ├── script.py.mako
+│   │   └── versions/
+│   │
+│   ├── tests/
+│   │   ├── unit/
+│   │   ├── integration/
+│   │   ├── api/
+│   │   └── tasks/
+│   │
+│   ├── scripts/
+│   │   ├── seed_domains.py
+│   │   └── create_initial_admin.py
+│   │
+│   ├── pyproject.toml
+│   ├── alembic.ini
+│   ├── Dockerfile
+│   └── .env.example
+│
+├── docs/
+│   ├── architecture/
+│   │   ├── system-architecture.md
+│   │   ├── database-design.md
+│   │   └── api-contract.md
+│   │
+│   ├── implementation/
+│   │   ├── backend-setup.md
+│   │   ├── frontend-setup.md
+│   │   └── deployment-guide.md
+│   │
+│   └── decisions/
+│       └── architecture-decisions.md
+│
+├── deployment/
+│   ├── render/
+│   │   └── render.yaml
+│   │
+│   ├── vercel/
+│   │   └── deployment.md
+│   │
+│   └── environment/
+│       └── environment-reference.md
+│
+├── scripts/
+│   ├── local-setup.sh
+│   └── run-tests.sh
+│
+├── .gitignore
+├── .editorconfig
+├── README.md
+└── LICENSE
+
+The folder structure is a logical implementation blueprint. Individual files should be created as their corresponding functionality is developed rather than generating empty modules in advance.
