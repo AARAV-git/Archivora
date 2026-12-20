@@ -6,18 +6,19 @@
 
 **An AI-Powered Personal Knowledge Platform to Save, Understand, and Search LinkedIn Content**
 
-[![Frontend CI](https://github.com/AARAV-git/Archivora/actions/workflows/ci-frontend.yml/badge.svg)](https://github.com/AARAV-git/Archivora/actions/workflows/ci-frontend.yml)
+[![Archivora CI/CD Pipeline](https://github.com/AARAV-git/Archivora/actions/workflows/deploy.yml/badge.svg)](https://github.com/AARAV-git/Archivora/actions/workflows/deploy.yml)
 [![Backend CI](https://github.com/AARAV-git/Archivora/actions/workflows/ci-backend.yml/badge.svg)](https://github.com/AARAV-git/Archivora/actions/workflows/ci-backend.yml)
-[![Deploy](https://github.com/AARAV-git/Archivora/actions/workflows/deploy.yml/badge.svg)](https://github.com/AARAV-git/Archivora/actions/workflows/deploy.yml)
+[![Frontend CI](https://github.com/AARAV-git/Archivora/actions/workflows/ci-frontend.yml/badge.svg)](https://github.com/AARAV-git/Archivora/actions/workflows/ci-frontend.yml)
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector-4169E1?style=flat-square&logo=postgresql&logoColor=white)
-![Celery](https://img.shields.io/badge/Celery-Redis-37814A?style=flat-square&logo=celery&logoColor=white)
+![AWS ECS](https://img.shields.io/badge/AWS-ECS_Fargate-FF9900?style=flat-square&logo=amazonaws&logoColor=white)
+![Terraform](https://img.shields.io/badge/IaC-Terraform-7B42BC?style=flat-square&logo=terraform&logoColor=white)
 ![Gemini](https://img.shields.io/badge/AI-Google_Gemini-4285F4?style=flat-square&logo=google&logoColor=white)
 
-[How It Works](#-how-it-works) • [Architecture](#-architecture) • [Quick Start](#-quick-start) • [API Overview](#-api-overview) • [CI/CD & Deployment](#-cicd--deployment)
+[Live App](http://archivora-alb-2012939275.ap-south-1.elb.amazonaws.com) • [How It Works](#-how-it-works) • [Architecture](#-architecture) • [Quick Start](#-quick-start) • [API Overview](#-api-overview) • [CI/CD & AWS Deployment](#-cicd--aws-deployment)
 
 </div>
 
@@ -27,18 +28,25 @@ LinkedIn is full of high-signal posts, technical diagrams, research summaries, a
 
 ---
 
+## 🌐 Live Deployment
+
+- **Frontend App**: http://archivora-alb-2012939275.ap-south-1.elb.amazonaws.com
+- **API Health Check**: http://archivora-alb-2012939275.ap-south-1.elb.amazonaws.com/api/v1/health
+
+---
+
 ## ✨ Key Features
 
 | Feature | Description |
 | :--- | :--- |
 | **🔗 Multi-Modal Ingestion** | Submit LinkedIn post URLs (with optional fallback text) or upload screenshots and documents (`PDF`, `DOCX`, `PPTX`, images). |
-| **🧠 AI Understanding & OCR** | Extracts text from posts, attached files, and screenshots using OCR and Google Gemini. |
+| **🧠 AI Understanding & OCR** | Extracts text from posts, attached files, and screenshots using OCR and Google Gemini (`gemini-2.5-flash`). |
 | **📝 Structured Summarization** | Automatically generates concise summaries, key takeaways, entities, and tags. |
 | **🗂️ Self-Organizing Library** | Classifies posts into **Domains** and **Topics** with confidence scores and user review/override controls. |
-| **🔍 Hybrid & Semantic Search** | Combines PostgreSQL full-text search with `pgvector` embeddings via Reciprocal Rank Fusion (RRF)—search by exact words or meaning. |
+| **🔍 Hybrid & Semantic Search** | Combines PostgreSQL full-text search with `pgvector` embeddings (`gemini-embedding-001`) via Reciprocal Rank Fusion (RRF)—search by exact words or meaning. |
 | **♻️ Duplicate Detection** | Identifies identical or semantically similar posts so your knowledge stays consolidated. |
 | **⚡ Live SSE Progress** | Streams real-time background job updates from Celery workers to the browser via Server-Sent Events. |
-| **🔒 Private Cloud Storage** | Stores screenshots and documents in private Cloudflare R2 buckets accessed only via short-lived signed URLs. |
+| **🔒 Private Cloud Storage** | Stores screenshots and documents in a private Amazon S3 bucket accessed via IAM Task Roles and short-lived presigned URLs. |
 
 ---
 
@@ -58,10 +66,10 @@ LinkedIn is full of high-signal posts, technical diagrams, research summaries, a
 
 ```mermaid
 flowchart LR
-    User["User Browser"] -->|HTTPS| ALB["Application Load Balancer<br/>(Route 53 + ACM)"]
+    User["User Browser"] -->|HTTP/HTTPS| ALB["Application Load Balancer<br/>(archivora-alb)"]
     ALB -->|"/api/*"| API["ECS Fargate: API<br/>(FastAPI)"]
     ALB -->|"/*"| Web["ECS Fargate: Web<br/>(Next.js Standalone)"]
-    API --> DB[("Amazon RDS<br/>PostgreSQL + pgvector")]
+    API --> DB[("Amazon RDS<br/>PostgreSQL 16 + pgvector")]
     API --> Redis[("Amazon ElastiCache<br/>Redis")]
     API --> S3[("Amazon S3<br/>Private Bucket")]
     Redis --> Worker["ECS Fargate: Worker<br/>(Celery)"]
@@ -80,7 +88,7 @@ flowchart LR
 | **Database** | Amazon RDS for PostgreSQL 16 + `pgvector` + `pg_trgm` |
 | **AI / Embeddings** | Google Gemini (`gemini-2.5-flash`, `gemini-embedding-001`) |
 | **Object Storage** | Amazon S3 (private bucket, IAM task role, presigned URLs) |
-| **Infrastructure & CI/CD** | AWS ECS Fargate, ALB, ECR, Secrets Manager, CodePipeline/CodeBuild, Terraform & GitHub Actions |
+| **Infrastructure & CI/CD** | AWS ECS Fargate, ALB, ECR (immutable tags), Secrets Manager, Terraform, GitHub Actions |
 
 ---
 
@@ -91,25 +99,32 @@ flowchart LR
 
 ```text
 Archivora/
-├── .github/workflows/          # CI/CD pipelines (Backend CI, Frontend CI, Deploy)
+├── .github/workflows/
+│   ├── deploy.yml              # 6-stage sequential CI/CD pipeline (Test -> Build -> Migrate -> Deploy)
+│   ├── ci-backend.yml          # Path-scoped backend CI (pytest + Docker build)
+│   └── ci-frontend.yml         # Path-scoped frontend CI (lint + typecheck + test + Docker build)
+├── deployment/aws/
+│   ├── terraform/              # VPC, NAT, S3 Gateway Endpoint, ECR, S3, RDS, ElastiCache, ECS, ALB
+│   ├── task-definitions/       # ECS Fargate task definitions (api, worker, web, migrate)
+│   ├── pipelines/              # AWS CodeBuild PR check spec
+│   └── scripts/                # run-migration.sh (one-off ECS Alembic migration runner)
 ├── archivora-backend/
-│   ├── backend/
-│   │   ├── app/
-│   │   │   ├── api/v1/         # FastAPI routers (auth, ingestions, content, jobs, repository, search, files, settings)
-│   │   │   ├── core/           # Security, rate limiting, logging, middleware, exceptions
-│   │   │   ├── db/             # SQLAlchemy session & base
-│   │   │   ├── integrations/   # Gemini, Cloudflare R2, Redis clients
-│   │   │   ├── models/         # ORM models
-│   │   │   ├── repositories/   # Database access layer
-│   │   │   ├── schemas/        # Pydantic request/response schemas
-│   │   │   ├── services/       # Ingestion, extraction, intelligence, search, repository logic
-│   │   │   └── tasks/          # Celery app, orchestrator, pipeline tasks & callbacks
-│   │   ├── alembic/            # Database migrations
-│   │   ├── scripts/            # Domain seeding, admin creation, storage reconciliation
-│   │   ├── tests/              # Unit, integration, and API tests
-│   │   ├── Dockerfile
-│   │   └── docker-compose.yml
-│   └── deployment/render/      # Render Blueprint (render.yaml)
+│   └── backend/
+│       ├── app/
+│       │   ├── api/v1/         # FastAPI routers (auth, ingestions, content, jobs, repository, search, files, settings)
+│       │   ├── core/           # Security, rate limiting, logging, middleware, exceptions
+│       │   ├── db/             # SQLAlchemy session & base
+│       │   ├── integrations/   # Gemini, S3, Redis clients
+│       │   ├── models/         # ORM models
+│       │   ├── repositories/   # Database access layer
+│       │   ├── schemas/        # Pydantic request/response schemas
+│       │   ├── services/       # Ingestion, extraction, intelligence, search, repository logic
+│       │   └── tasks/          # Celery app, orchestrator, pipeline tasks & callbacks
+│       ├── alembic/            # Database migrations
+│       ├── scripts/            # Domain seeding, admin creation, storage reconciliation
+│       ├── tests/              # Unit, integration, and API tests
+│       ├── Dockerfile
+│       └── docker-compose.yml
 └── archivora-frontend/
     └── frontend/
         ├── public/             # Static assets & icons
@@ -120,6 +135,7 @@ Archivora/
         │   ├── stores/         # Zustand stores (auth, ui, submission, processing)
         │   ├── styles/         # Global Tailwind styles
         │   └── types/          # TypeScript domain & API types
+        ├── Dockerfile
         └── tests/              # Vitest component tests & Playwright E2E specs
 ```
 
@@ -127,11 +143,11 @@ Archivora/
 
 ---
 
-## 🚀 Quick Start
+## 🚀 Quick Start (Local Development)
 
 ### 1. Backend (Docker Compose)
 
-Starts PostgreSQL (`pgvector`), Redis, MinIO (local S3/R2 stand-in), FastAPI, and the Celery worker:
+Starts PostgreSQL (`pgvector`), Redis, MinIO (local S3 stand-in), FastAPI, and the Celery worker:
 
 ```bash
 cd archivora-backend/backend
@@ -147,7 +163,7 @@ docker compose exec api python -m scripts.seed_domains
 
 - **API Base**: `http://localhost:8000/api/v1`
 - **Interactive Docs**: `http://localhost:8000/docs`
-- **Health Check**: `http://localhost:8000/health`
+- **Health Check**: `http://localhost:8000/api/v1/health`
 
 ### 2. Frontend (Next.js)
 
@@ -164,7 +180,7 @@ Open `http://localhost:3000` in your browser.
 
 ## 🔌 API Overview
 
-All application endpoints are mounted under `/api/v1` (with `/health` and `/ready` at the root):
+All application endpoints are mounted under `/api/v1` (with `/health` and `/api/v1/health` for ALB health checks):
 
 | Group | Endpoints | Purpose |
 | :--- | :--- | :--- |
@@ -174,7 +190,7 @@ All application endpoints are mounted under `/api/v1` (with `/health` and `/read
 | **Jobs & SSE** | `GET /jobs`, `GET /jobs/{id}`, `POST /jobs/{id}/retry`, `GET /jobs/{id}/events` | Job tracking & live SSE progress |
 | **Repository** | `GET /repository/tree`, `GET/POST /repository/domains`, `GET/POST /repository/domains/{id}/topics` | Domain & topic library hierarchy |
 | **Search** | `GET /search?q=...&mode=hybrid\|keyword\|semantic` | Hybrid keyword + `pgvector` semantic search |
-| **Files** | `GET /files/{id}/link`, `GET /files/{id}/download` | Short-lived signed URLs for R2 files |
+| **Files** | `GET /files/{id}/link`, `GET /files/{id}/download` | Short-lived presigned URLs for S3 files |
 | **Settings** | `GET/PATCH /settings/profile`, `POST /settings/password`, `GET /settings/usage`, `DELETE /settings/account` | Profile, preferences & usage quotas |
 
 ---
@@ -206,13 +222,24 @@ pytest -q
 
 ## 🔄 CI/CD & AWS Deployment
 
-Deployment assets are ready under `deployment/aws/`, `archivora-backend/backend/buildspec.yml`, `archivora-frontend/frontend/buildspec.yml`, and `.github/workflows/`:
+Every push to `main` runs the sequential 6-stage pipeline in [.github/workflows/deploy.yml](.github/workflows/deploy.yml):
 
-- **[deployment/aws/terraform/](deployment/aws/terraform/)**: VPC (2 AZs, NAT, S3 gateway endpoint), security groups, ECR repositories, private S3 bucket, RDS PostgreSQL 16, ElastiCache Redis, ECS cluster, CloudWatch log groups, and ALB.
-- **[deployment/aws/task-definitions/](deployment/aws/task-definitions/)**: ECS Fargate task definitions for `api`, `worker`, `web`, and `migrate`.
-- **[deployment/aws/scripts/run-migration.sh](deployment/aws/scripts/run-migration.sh)**: Runs `alembic upgrade head` as a one-off ECS task in the private subnets before rolling out new services.
-- **[ci-backend.yml](.github/workflows/ci-backend.yml)** & **[ci-frontend.yml](.github/workflows/ci-frontend.yml)**: PR and `main` checks (pytest + Docker build; ESLint + TypeScript + Vitest + Next.js standalone + Docker build).
-- **[deploy.yml](.github/workflows/deploy.yml)**: Optional GitHub Actions → AWS ECR/ECS deployment via OIDC (`AWS_ROLE_TO_ASSUME`).
+```text
+Test Backend ──► Test Frontend ──► Build & Push Backend ──► Build & Push Frontend ──► Migrate Database ──► Deploy
+```
+
+<details>
+<summary><strong>Required GitHub Secrets & Variables</strong></summary>
+
+| Type | Name | Purpose |
+| :--- | :--- | :--- |
+| Secret | `AWS_ACCESS_KEY_ID` | IAM deployer access key ID |
+| Secret | `AWS_SECRET_ACCESS_KEY` | IAM deployer secret access key |
+| Secret | `ECS_NETCONF` | Private subnet IDs + security group for ECS Fargate migration task |
+| Variable | `AWS_REGION` | AWS region (`ap-south-1`) |
+| Variable | `NEXT_PUBLIC_API_URL` | API base path (`/api/v1`) |
+
+</details>
 
 ---
 
