@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.core.exceptions import NotFoundError, ServiceUnavailableError
-from app.integrations.cloudflare_r2.client import get_storage
+from app.integrations.s3.client import get_storage
 from app.models.enums import StorageKind, StorageStatus
 from app.models.storage_object import StorageObject
 from app.repositories import storage_repository as repo
@@ -27,7 +27,7 @@ def make_key(user_id: uuid.UUID, extension: str) -> str:
 def store_bytes(db: Session, *, user_id: uuid.UUID, data: bytes, vf: ValidatedFile, kind: StorageKind) -> StorageObject:
     """1) record `uploading` (committed, so a crash leaves a trackable row) 2) put to R2 3) mark `available`."""
     s = get_settings()
-    obj = repo.create(db, user_id=user_id, kind=kind, bucket=s.r2_bucket, key=make_key(user_id, vf.extension),
+    obj = repo.create(db, user_id=user_id, kind=kind, bucket=s.storage_bucket, key=make_key(user_id, vf.extension),
                       filename=vf.filename, content_type=vf.content_type, size_bytes=vf.size, sha256=vf.sha256)
     db.commit()
     try:

@@ -1,0 +1,21 @@
+version: 0.2
+
+phases:
+  pre_build:
+    commands:
+      - ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+      - REGISTRY=$ACCOUNT.dkr.ecr.$AWS_REGION.amazonaws.com
+      - REPO=$REGISTRY/archivora-frontend
+      - TAG=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c1-8)
+      - aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $REGISTRY
+  build:
+    commands:
+      - docker build --build-arg NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL:-/api/v1}" -t $REPO:$TAG archivora-frontend/frontend/
+      - docker push $REPO:$TAG
+  post_build:
+    commands:
+      - printf '[{"name":"web","imageUri":"%s"}]' "$REPO:$TAG" > imagedefinitions-web.json
+
+artifacts:
+  files:
+    - imagedefinitions-web.json

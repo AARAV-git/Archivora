@@ -58,28 +58,29 @@ LinkedIn is full of high-signal posts, technical diagrams, research summaries, a
 
 ```mermaid
 flowchart LR
-    Browser["Browser<br/>(Next.js on Vercel)"] -->|HTTPS + JWT + SSE| API["FastAPI Backend<br/>(Render Web Service)"]
-    API --> DB[("Neon PostgreSQL<br/>+ pgvector")]
-    API --> Redis[("Render Key Value<br/>Redis")]
-    API --> R2[("Cloudflare R2<br/>Private Bucket")]
-    Redis --> Worker["Celery Workers<br/>(Render Background Worker)"]
-    Worker --> Gemini["Google Gemini API<br/>(Analysis & Embeddings)"]
+    User["User Browser"] -->|HTTPS| ALB["Application Load Balancer<br/>(Route 53 + ACM)"]
+    ALB -->|"/api/*"| API["ECS Fargate: API<br/>(FastAPI)"]
+    ALB -->|"/*"| Web["ECS Fargate: Web<br/>(Next.js Standalone)"]
+    API --> DB[("Amazon RDS<br/>PostgreSQL + pgvector")]
+    API --> Redis[("Amazon ElastiCache<br/>Redis")]
+    API --> S3[("Amazon S3<br/>Private Bucket")]
+    Redis --> Worker["ECS Fargate: Worker<br/>(Celery)"]
+    Worker -->|NAT Gateway| Gemini["Google Gemini API<br/>(Analysis & Embeddings)"]
     Worker --> DB
-    Worker --> R2
+    Worker --> S3
 ```
 
 ### Tech Stack
 
 | Layer | Technology |
 | :--- | :--- |
-| **Frontend** | Next.js 16 (App Router), TypeScript, Tailwind CSS, TanStack Query, Zustand, Axios |
+| **Frontend** | Next.js 16 (App Router, `standalone`), TypeScript, Tailwind CSS, TanStack Query, Zustand, Axios |
 | **Backend API** | FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic |
-| **Background Jobs** | Celery + Redis (broker, cache, SSE pub/sub, rate limiting) |
-| **Database** | Neon PostgreSQL + `pgvector` + `pg_trgm` |
+| **Background Jobs** | Celery + Amazon ElastiCache Redis (broker, cache, SSE pub/sub, rate limiting) |
+| **Database** | Amazon RDS for PostgreSQL 16 + `pgvector` + `pg_trgm` |
 | **AI / Embeddings** | Google Gemini (`gemini-2.5-flash`, `gemini-embedding-001`) |
-| **Object Storage** | Cloudflare R2 (S3-compatible, private signed URLs) |
-| **Hosting** | Vercel (Frontend), Render (API, Worker, Beat, Key Value) |
-| **CI/CD** | GitHub Actions |
+| **Object Storage** | Amazon S3 (private bucket, IAM task role, presigned URLs) |
+| **Infrastructure & CI/CD** | AWS ECS Fargate, ALB, ECR, Secrets Manager, CodePipeline/CodeBuild, Terraform & GitHub Actions |
 
 ---
 
@@ -203,31 +204,18 @@ pytest -q
 
 ---
 
-## 🔄 CI/CD & Deployment
+## 🔄 CI/CD & AWS Deployment
 
-GitHub Actions workflows in `.github/workflows/` automate testing and production releases:
+Deployment assets are ready under `deployment/aws/`, `archivora-backend/backend/buildspec.yml`, `archivora-frontend/frontend/buildspec.yml`, and `.github/workflows/`:
 
-- **[ci-backend.yml](.github/workflows/ci-backend.yml)**: Runs on PRs/pushes to `archivora-backend/**` with `pgvector/pgvector:pg16` + `redis:7-alpine`, verifies `alembic upgrade head`, runs `pytest -q`, and builds the Docker image.
-- **[ci-frontend.yml](.github/workflows/ci-frontend.yml)**: Runs on PRs/pushes to `archivora-frontend/**`, executing `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`.
-- **[deploy.yml](.github/workflows/deploy.yml)**: On push to `main`, triggers Render deploy hooks, polls `/health`, and deploys the Next.js frontend to Vercel.
-
-<details>
-<summary><strong>Required GitHub Repository Secrets for Automated Deployment</strong></summary>
-
-| Secret | Target | Purpose |
-| :--- | :--- | :--- |
-| `RENDER_API_DEPLOY_HOOK_URL` | Render | Trigger API Web Service deploy |
-| `RENDER_WORKER_DEPLOY_HOOK_URL` | Render | Trigger Celery Worker deploy |
-| `RENDER_BEAT_DEPLOY_HOOK_URL` | Render | Optional: Trigger Celery Beat deploy |
-| `BACKEND_HEALTH_URL` | Render | Health check URL (e.g. `https://archivora-api.onrender.com/health`) |
-| `VERCEL_TOKEN` | Vercel | Vercel API token |
-| `VERCEL_ORG_ID` | Vercel | Vercel organization/user ID |
-| `VERCEL_PROJECT_ID` | Vercel | Vercel project ID |
-
-</details>
+- **[deployment/aws/terraform/](deployment/aws/terraform/)**: VPC (2 AZs, NAT, S3 gateway endpoint), security groups, ECR repositories, private S3 bucket, RDS PostgreSQL 16, ElastiCache Redis, ECS cluster, CloudWatch log groups, and ALB.
+- **[deployment/aws/task-definitions/](deployment/aws/task-definitions/)**: ECS Fargate task definitions for `api`, `worker`, `web`, and `migrate`.
+- **[deployment/aws/scripts/run-migration.sh](deployment/aws/scripts/run-migration.sh)**: Runs `alembic upgrade head` as a one-off ECS task in the private subnets before rolling out new services.
+- **[ci-backend.yml](.github/workflows/ci-backend.yml)** & **[ci-frontend.yml](.github/workflows/ci-frontend.yml)**: PR and `main` checks (pytest + Docker build; ESLint + TypeScript + Vitest + Next.js standalone + Docker build).
+- **[deploy.yml](.github/workflows/deploy.yml)**: Optional GitHub Actions → AWS ECR/ECS deployment via OIDC (`AWS_ROLE_TO_ASSUME`).
 
 ---
 
 <div align="center">
-<sub>Built with FastAPI, Next.js, Neon PostgreSQL (pgvector), Cloudflare R2, and Google Gemini.</sub>
+<sub>Built with FastAPI, Next.js, AWS ECS Fargate, RDS PostgreSQL (pgvector), Amazon S3, and Google Gemini.</sub>
 </div>

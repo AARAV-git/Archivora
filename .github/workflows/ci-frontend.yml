@@ -15,7 +15,7 @@ on:
 
 jobs:
   lint-typecheck-test-build:
-    name: Lint, Typecheck, Test & Build
+    name: Lint, Typecheck, Test & Docker Build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -44,8 +44,11 @@ jobs:
       - name: Run Vitest unit tests
         run: npm test
 
-      - name: Build Next.js production bundle
+      - name: Build Next.js standalone bundle
         env:
-          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://archivora-api.onrender.com/api/v1' }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || '/api/v1' }}
           NEXT_PUBLIC_ENABLE_DEV_PREVIEW: 'false'
         run: npm run build
+
+      - name: Verify Frontend Docker image builds
+        run: docker build -t archivora-frontend:ci .

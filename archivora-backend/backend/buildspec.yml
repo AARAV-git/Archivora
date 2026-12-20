@@ -1,0 +1,26 @@
+version: 0.2
+
+phases:
+  pre_build:
+    commands:
+      - ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+      - REGISTRY=$ACCOUNT.dkr.ecr.$AWS_REGION.amazonaws.com
+      - REPO=$REGISTRY/archivora-backend
+      - TAG=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c1-8)
+      - aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $REGISTRY
+  build:
+    commands:
+      - docker build -t $REPO:$TAG archivora-backend/backend/
+      - docker push $REPO:$TAG
+  post_build:
+    commands:
+      - printf '[{"name":"api","imageUri":"%s"}]' "$REPO:$TAG" > imagedefinitions-api.json
+      - printf '[{"name":"worker","imageUri":"%s"}]' "$REPO:$TAG" > imagedefinitions-worker.json
+      - echo "$REPO:$TAG" > image-uri.txt
+
+artifacts:
+  files:
+    - imagedefinitions-api.json
+    - imagedefinitions-worker.json
+    - image-uri.txt
+    - deployment/aws/scripts/run-migration.sh

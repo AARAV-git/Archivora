@@ -1,0 +1,20 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 22
+      python: 3.12
+  pre_build:
+    commands:
+      - pip install -r archivora-backend/backend/requirements-dev.txt
+      - cd archivora-frontend/frontend && npm ci && cd ../..
+  build:
+    commands:
+      - cd archivora-frontend/frontend && npm run lint && npm run typecheck && npm test && npm run build && cd ../..
+      - docker compose -f archivora-backend/backend/docker-compose.yml up -d db redis
+      - sleep 5
+      - cd archivora-backend/backend && alembic upgrade head && pytest -q && cd ../..
+  post_build:
+    commands:
+      - docker compose -f archivora-backend/backend/docker-compose.yml down -v || true

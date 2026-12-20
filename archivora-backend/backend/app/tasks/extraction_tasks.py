@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from app.core.exceptions import PermanentError
 from app.core.text import clean_text, content_hash
-from app.integrations.cloudflare_r2.client import get_storage
+from app.integrations.s3.client import get_storage
 from app.models.enums import AttachmentKind, DocumentKind, ExtractionStatus, SourceKind, Stage
 from app.repositories import content_repository as repo
 from app.repositories import storage_repository as storage_repo

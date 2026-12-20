@@ -58,15 +58,17 @@ def create_app() -> FastAPI:
         return _error(request, 500, "internal_error", "Something went wrong on our side.")
 
     @app.get("/health", tags=["system"], include_in_schema=False)
+    @app.get(f"{s.api_v1_prefix}/health", tags=["system"], include_in_schema=False)
     def health():
         return {"status": "ok"}
 
     @app.get("/ready", tags=["system"], include_in_schema=False)
+    @app.get(f"{s.api_v1_prefix}/ready", tags=["system"], include_in_schema=False)
     def ready():
         checks, ok = {}, True
         from app.db.session import check_database
         from app.integrations.redis.client import ping
-        from app.integrations.cloudflare_r2.client import get_storage
+        from app.integrations.s3.client import get_storage
         for name, fn in (("database", check_database), ("redis", ping), ("storage", lambda: get_storage().check())):
             try:
                 fn()

@@ -1,92 +1,68 @@
-name: Deploy Archivora
+name: Deploy Archivora to AWS ECS
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
-# Required GitHub Repository Secrets for automated deployment:
-#   Backend (Render):
-#     - RENDER_API_DEPLOY_HOOK_URL      (Render Web Service deploy hook URL)
-#     - RENDER_WORKER_DEPLOY_HOOK_URL   (Render Celery Worker deploy hook URL)
-#     - RENDER_BEAT_DEPLOY_HOOK_URL     (Optional: Render Celery Beat deploy hook URL)
-#     - BACKEND_HEALTH_URL              (Optional: e.g. https://archivora-api.onrender.com/health)
-#   Frontend (Vercel):
-#     - VERCEL_TOKEN                    (Vercel personal/team access token)
-#     - VERCEL_ORG_ID                   (Vercel organization/user ID)
-#     - VERCEL_PROJECT_ID               (Vercel project ID)
+# Triggers AWS CodePipeline (or deploys directly via AWS OIDC + ECR + ECS).
+# Required GitHub Repository Secrets / Variables if deploying via GitHub Actions:
+#   - AWS_ROLE_TO_ASSUME   (IAM OIDC role ARN for GitHub Actions)
+#   - AWS_REGION           (e.g. ap-south-1)
+#   - NEXT_PUBLIC_API_URL  (e.g. https://your-domain.com/api/v1)
+# Note: When using native AWS CodePipeline + CodeConnections, merges to `main`
+# trigger `archivora-backend` and `archivora-frontend` pipelines directly in AWS.
 
 jobs:
-  deploy-backend:
-    name: Trigger Render Backend Deploy
+  deploy-aws:
+    name: Trigger AWS Deployment
     runs-on: ubuntu-latest
-    steps:
-      - name: Trigger Render API deploy hook
-        if: ${{ secrets.RENDER_API_DEPLOY_HOOK_URL != '' }}
-        run: curl -fsS -X POST "${{ secrets.RENDER_API_DEPLOY_HOOK_URL }}"
-
-      - name: Trigger Render Worker deploy hook
-        if: ${{ secrets.RENDER_WORKER_DEPLOY_HOOK_URL != '' }}
-        run: curl -fsS -X POST "${{ secrets.RENDER_WORKER_DEPLOY_HOOK_URL }}"
-
-      - name: Trigger Render Beat deploy hook
-        if: ${{ secrets.RENDER_BEAT_DEPLOY_HOOK_URL != '' }}
-        run: curl -fsS -X POST "${{ secrets.RENDER_BEAT_DEPLOY_HOOK_URL }}"
-
-      - name: Verify backend health endpoint
-        if: ${{ secrets.BACKEND_HEALTH_URL != '' }}
-        run: |
-          for i in $(seq 1 12); do
-            if curl -fsS "${{ secrets.BACKEND_HEALTH_URL }}"; then
-              echo "Backend is healthy."
-              exit 0
-            fi
-            echo "Waiting for backend health check ($i/12)..."
-            sleep 10
-          done
-          echo "Backend health check did not pass in time."
-          exit 1
-
-  deploy-frontend:
-    name: Deploy Frontend to Vercel
-    runs-on: ubuntu-latest
-    needs: deploy-backend
-    if: ${{ secrets.VERCEL_TOKEN != '' && secrets.VERCEL_ORG_ID != '' && secrets.VERCEL_PROJECT_ID != '' }}
-    defaults:
-      run:
-        working-directory: archivora-frontend/frontend
+    if: ${{ secrets.AWS_ROLE_TO_ASSUME != '' }}
+    permissions:
+      id-token: write
+      contents: read
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
         with:
-          node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: archivora-frontend/frontend/package-lock.json
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-south-1' }}
 
-      - name: Install Vercel CLI
-        run: npm install --global vercel@latest
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Pull Vercel environment
+      - name: Build and push backend image
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          TAG: ${{ github.sha }}
+        run: |
+          docker build -t "$REGISTRY/archivora-backend:$TAG" archivora-backend/backend
+          docker push "$REGISTRY/archivora-backend:$TAG"
 
-      - name: Build Vercel production output
+      - name: Build and push frontend image
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-        run: vercel build --prod --token="$VERCEL_TOKEN"
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          TAG: ${{ github.sha }}
+        run: |
+          docker build --build-arg NEXT_PUBLIC_API_URL="${{ vars.NEXT_PUBLIC_API_URL || '/api/v1' }}" -t "$REGISTRY/archivora-frontend:$TAG" archivora-frontend/frontend
+          docker push "$REGISTRY/archivora-frontend:$TAG"
 
-      - name: Deploy prebuilt output to Vercel
+      - name: Run database migration task
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-        run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          TAG: ${{ github.sha }}
+          NETCONF: ${{ secrets.ECS_NETCONF }}
+        run: |
+          echo "$REGISTRY/archivora-backend:$TAG" > image-uri.txt
+          bash deployment/aws/scripts/run-migration.sh
+
+      - name: Update ECS services (API, Worker, Frontend)
+        run: |
+          aws ecs update-service --cluster archivora --service archivora-api --force-new-deployment
+          aws ecs update-service --cluster archivora --service archivora-worker --force-new-deployment
+          aws ecs update-service --cluster archivora --service archivora-frontend --force-new-deployment

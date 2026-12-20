@@ -70,7 +70,9 @@ class Settings(BaseSettings):
     gemini_max_retries: int = 3
     gemini_max_output_tokens: int = 4096
 
-    # --- Cloudflare R2 ---------------------------------------------------
+    # --- Object Storage (AWS S3 in production, MinIO/R2 compatible) ------
+    s3_bucket: str | None = None
+    aws_region: str = "ap-south-1"
     r2_account_id: str | None = None
     r2_access_key_id: SecretStr | None = None
     r2_secret_access_key: SecretStr | None = None
@@ -144,6 +146,16 @@ class Settings(BaseSettings):
     @property
     def broker_url(self) -> str:
         return self.celery_broker_url or self.redis_url
+
+    @property
+    def storage_bucket(self) -> str:
+        return self.s3_bucket or self.r2_bucket
+
+    @property
+    def storage_region(self) -> str:
+        if self.s3_bucket or (not self.r2_account_id and self.r2_region == "auto"):
+            return self.aws_region
+        return self.r2_region
 
     @property
     def r2_endpoint(self) -> str | None:

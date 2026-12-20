@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.integrations.cloudflare_r2.client import get_storage
+from app.integrations.s3.client import get_storage
 from app.models.attachment import Attachment
 from app.models.enums import StorageStatus
 from app.models.source import Source

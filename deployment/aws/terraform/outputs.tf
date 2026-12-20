@@ -1,0 +1,35 @@
+output "vpc_id" {
+  value = aws_vpc.main.id
+}
+
+output "private_subnet_ids" {
+  value = aws_subnet.private[*].id
+}
+
+output "app_security_group_id" {
+  value = aws_security_group.app.id
+}
+
+output "s3_bucket_name" {
+  value = aws_s3_bucket.files.bucket
+}
+
+output "rds_endpoint" {
+  value = aws_db_instance.postgres.endpoint
+}
+
+output "redis_endpoint" {
+  value = aws_elasticache_replication_group.redis.primary_endpoint_address
+}
+
+output "alb_dns_name" {
+  value = aws_lb.main.dns_name
+}
+
+output "ecr_backend_url" {
+  value = aws_ecr_repository.repos["archivora-backend"].repository_url
+}
+
+output "ecr_frontend_url" {
+  value = aws_ecr_repository.repos["archivora-frontend"].repository_url
+}
