@@ -26,6 +26,14 @@ output "alb_dns_name" {
   value = aws_lb.main.dns_name
 }
 
+output "app_url" {
+  value = "http://${aws_lb.main.dns_name}"
+}
+
+output "ecs_netconf" {
+  value = "awsvpcConfiguration={subnets=[${join(",", aws_subnet.private[*].id)}],securityGroups=[${aws_security_group.app.id}],assignPublicIp=DISABLED}"
+}
+
 output "ecr_backend_url" {
   value = aws_ecr_repository.repos["archivora-backend"].repository_url
 }
