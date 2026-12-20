@@ -4,12 +4,12 @@
   "requiresCompatibilities": ["FARGATE"],
   "cpu": "512",
   "memory": "1024",
-  "executionRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/archivora-ecs-execution-role",
-  "taskRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/archivora-app-task-role",
+  "executionRoleArn": "arn:aws:iam::781381449930:role/archivora-ecs-execution-role",
+  "taskRoleArn": "arn:aws:iam::781381449930:role/archivora-app-task-role",
   "containerDefinitions": [
     {
       "name": "api",
-      "image": "<ACCOUNT_ID>.dkr.ecr.<AWS_REGION>.amazonaws.com/archivora-backend:latest",
+      "image": "781381449930.dkr.ecr.ap-south-1.amazonaws.com/archivora-backend:latest",
       "essential": true,
       "portMappings": [
         { "containerPort": 8000, "protocol": "tcp" }
@@ -20,21 +20,21 @@
         { "name": "AI_PROVIDER", "value": "gemini" },
         { "name": "GEMINI_MODEL", "value": "gemini-2.5-flash" },
         { "name": "GEMINI_EMBEDDING_MODEL", "value": "gemini-embedding-001" },
-        { "name": "S3_BUCKET", "value": "<S3_BUCKET>" },
-        { "name": "AWS_REGION", "value": "<AWS_REGION>" },
-        { "name": "CORS_ORIGINS", "value": "https://<YOUR_DOMAIN>" }
+        { "name": "S3_BUCKET", "value": "archivora-files-781381449930" },
+        { "name": "AWS_REGION", "value": "ap-south-1" },
+        { "name": "CORS_ORIGINS", "value": "http://archivora-alb-2012939275.ap-south-1.elb.amazonaws.com" }
       ],
       "secrets": [
-        { "name": "DATABASE_URL", "valueFrom": "arn:aws:secretsmanager:<AWS_REGION>:<ACCOUNT_ID>:secret:archivora/DATABASE_URL" },
-        { "name": "REDIS_URL", "valueFrom": "arn:aws:secretsmanager:<AWS_REGION>:<ACCOUNT_ID>:secret:archivora/REDIS_URL" },
-        { "name": "JWT_SECRET", "valueFrom": "arn:aws:secretsmanager:<AWS_REGION>:<ACCOUNT_ID>:secret:archivora/JWT_SECRET" },
-        { "name": "GEMINI_API_KEY", "valueFrom": "arn:aws:secretsmanager:<AWS_REGION>:<ACCOUNT_ID>:secret:archivora/GEMINI_API_KEY" }
+        { "name": "DATABASE_URL", "valueFrom": "arn:aws:secretsmanager:ap-south-1:781381449930:secret:archivora/DATABASE_URL" },
+        { "name": "REDIS_URL", "valueFrom": "arn:aws:secretsmanager:ap-south-1:781381449930:secret:archivora/REDIS_URL" },
+        { "name": "JWT_SECRET", "valueFrom": "arn:aws:secretsmanager:ap-south-1:781381449930:secret:archivora/JWT_SECRET" },
+        { "name": "GEMINI_API_KEY", "valueFrom": "arn:aws:secretsmanager:ap-south-1:781381449930:secret:archivora/GEMINI_API_KEY" }
       ],
       "logConfiguration": {
         "logDriver": "awslogs",
         "options": {
           "awslogs-group": "/ecs/archivora-api",
-          "awslogs-region": "<AWS_REGION>",
+          "awslogs-region": "ap-south-1",
           "awslogs-stream-prefix": "ecs"
         }
       }

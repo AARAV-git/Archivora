@@ -77,8 +77,9 @@ jobs:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           TAG: ${{ github.sha }}
         run: |
-          docker build -t "$REGISTRY/archivora-backend:$TAG" archivora-backend/backend
+          docker build -t "$REGISTRY/archivora-backend:$TAG" -t "$REGISTRY/archivora-backend:latest" archivora-backend/backend
           docker push "$REGISTRY/archivora-backend:$TAG"
+          docker push "$REGISTRY/archivora-backend:latest"
 
       - name: Build and push frontend image
         if: steps.check.outputs.ready == 'true'
@@ -86,8 +87,9 @@ jobs:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           TAG: ${{ github.sha }}
         run: |
-          docker build --build-arg NEXT_PUBLIC_API_URL="${{ vars.NEXT_PUBLIC_API_URL || '/api/v1' }}" -t "$REGISTRY/archivora-frontend:$TAG" archivora-frontend/frontend
+          docker build --build-arg NEXT_PUBLIC_API_URL="${{ vars.NEXT_PUBLIC_API_URL || '/api/v1' }}" -t "$REGISTRY/archivora-frontend:$TAG" -t "$REGISTRY/archivora-frontend:latest" archivora-frontend/frontend
           docker push "$REGISTRY/archivora-frontend:$TAG"
+          docker push "$REGISTRY/archivora-frontend:latest"
 
       - name: Run database migration task
         if: steps.check.outputs.ready == 'true'
