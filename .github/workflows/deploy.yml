@@ -108,4 +108,14 @@ jobs:
           aws ecs update-service --cluster archivora --service archivora-worker --force-new-deployment
           aws ecs update-service --cluster archivora --service archivora-frontend --force-new-deployment
 
+      - name: Print deployed URL
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          ALB_DNS=$(aws elbv2 describe-load-balancers --names archivora-alb --query "LoadBalancers[0].DNSName" --output text)
+          APP_URL="http://${ALB_DNS}"
+          echo "Deployed URL: ${APP_URL}"
+          echo "### 🚀 Archivora Deployed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **App URL:** ${APP_URL}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **API Health:** ${APP_URL}/api/v1/health" >> "$GITHUB_STEP_SUMMARY"
+
           
