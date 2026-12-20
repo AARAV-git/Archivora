@@ -15,7 +15,9 @@
         { "name": "ENVIRONMENT", "value": "production" }
       ],
       "secrets": [
-        { "name": "DATABASE_URL", "valueFrom": "arn:aws:secretsmanager:ap-south-1:781381449930:secret:archivora/DATABASE_URL" }
+        { "name": "DATABASE_URL", "valueFrom": "arn:aws:secretsmanager:ap-south-1:781381449930:secret:archivora/DATABASE_URL" },
+        { "name": "JWT_SECRET", "valueFrom": "arn:aws:secretsmanager:ap-south-1:781381449930:secret:archivora/JWT_SECRET" },
+        { "name": "GEMINI_API_KEY", "valueFrom": "arn:aws:secretsmanager:ap-south-1:781381449930:secret:archivora/GEMINI_API_KEY" }
       ],
       "logConfiguration": {
         "logDriver": "awslogs",
