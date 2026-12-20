@@ -66,16 +66,56 @@ LinkedIn is full of high-signal posts, technical diagrams, research summaries, a
 
 ```mermaid
 flowchart LR
-    User["User Browser"] -->|HTTP/HTTPS| ALB["Application Load Balancer<br/>(archivora-alb)"]
-    ALB -->|"/api/*"| API["ECS Fargate: API<br/>(FastAPI)"]
-    ALB -->|"/*"| Web["ECS Fargate: Web<br/>(Next.js Standalone)"]
-    API --> DB[("Amazon RDS<br/>PostgreSQL 16 + pgvector")]
-    API --> Redis[("Amazon ElastiCache<br/>Redis")]
-    API --> S3[("Amazon S3<br/>Private Bucket")]
-    Redis --> Worker["ECS Fargate: Worker<br/>(Celery)"]
-    Worker -->|NAT Gateway| Gemini["Google Gemini API<br/>(Analysis & Embeddings)"]
-    Worker --> DB
-    Worker --> S3
+    User(["👤 User Browser<br/>HTTPS / SSE"]) --> ALB["⚖️ Application Load Balancer<br/>(archivora-alb)"]
+
+    subgraph VPC["☁️ AWS VPC (ap-south-1)"]
+        direction LR
+        subgraph Compute["⚙️ ECS Fargate (Private Subnets)"]
+            direction TB
+            Web["🖥️ Next.js Web<br/>(Standalone :3000)"]
+            API["⚡ FastAPI API<br/>(Uvicorn :8000)"]
+            Worker["🔄 Celery Worker<br/>(OCR · AI · Embed)"]
+        end
+
+        subgraph Data["🗄️ Managed Data & Private Storage"]
+            direction TB
+            DB[("🐘 Amazon RDS<br/>PostgreSQL 16 + pgvector")]
+            Redis[("⚡ ElastiCache Redis<br/>Queue · Cache · SSE")]
+            S3[("📦 Amazon S3<br/>Private Bucket (IAM Role)")]
+        end
+    end
+
+    Gemini["✨ Google Gemini API<br/>(gemini-2.5-flash · embeddings)"]
+
+    ALB -->|"/*"| Web
+    ALB -->|"/api/*"| API
+    API --> DB
+    API --> Redis
+    API --> S3
+    Redis -->|"Jobs"| Worker
+    Worker -->|"Signed URLs / Files"| S3
+    Worker -->|"Summaries & Vectors"| DB
+    Worker -->|"NAT Gateway"| Gemini
+
+    classDef client fill:#0F172A,stroke:#38BDF8,stroke-width:2px,color:#F8FAFC
+    classDef edge fill:#1E293B,stroke:#F59E0B,stroke-width:2px,color:#FEF3C7
+    classDef web fill:#111827,stroke:#60A5FA,stroke-width:2px,color:#EFF6FF
+    classDef api fill:#064E3B,stroke:#10B981,stroke-width:2px,color:#ECFDF5
+    classDef worker fill:#312E81,stroke:#818CF8,stroke-width:2px,color:#EEF2FF
+    classDef db fill:#1E3A8A,stroke:#3B82F6,stroke-width:2px,color:#DBEAFE
+    classDef redis fill:#7F1D1D,stroke:#F87171,stroke-width:2px,color:#FEE2E2
+    classDef s3 fill:#78350F,stroke:#FBBF24,stroke-width:2px,color:#FEF3C7
+    classDef ai fill:#4C1D95,stroke:#A78BFA,stroke-width:2px,color:#F5F3FF
+
+    class User client
+    class ALB edge
+    class Web web
+    class API api
+    class Worker worker
+    class DB db
+    class Redis redis
+    class S3 s3
+    class Gemini ai
 ```
 
 ### Tech Stack
