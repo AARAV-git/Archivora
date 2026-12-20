@@ -5,19 +5,21 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Triggers AWS CodePipeline (or deploys directly via AWS OIDC + ECR + ECS).
-# Required GitHub Repository Secrets / Variables if deploying via GitHub Actions:
-#   - AWS_ROLE_TO_ASSUME   (IAM OIDC role ARN for GitHub Actions)
-#   - AWS_REGION           (e.g. ap-south-1)
-#   - NEXT_PUBLIC_API_URL  (e.g. https://your-domain.com/api/v1)
-# Note: When using native AWS CodePipeline + CodeConnections, merges to `main`
-# trigger `archivora-backend` and `archivora-frontend` pipelines directly in AWS.
+# Deploy via GitHub Actions using either:
+#   Option A (IAM User keys):
+#     - AWS_ACCESS_KEY_ID
+#     - AWS_SECRET_ACCESS_KEY
+#   Option B (IAM OIDC Role):
+#     - AWS_ROLE_TO_ASSUME
+# Required for both:
+#   - Secrets:   ECS_NETCONF
+#   - Variables: AWS_REGION (default: ap-south-1), NEXT_PUBLIC_API_URL (default: /api/v1)
 
 jobs:
   deploy-aws:
     name: Trigger AWS Deployment
     runs-on: ubuntu-latest
-    if: ${{ secrets.AWS_ROLE_TO_ASSUME != '' }}
+    if: ${{ secrets.AWS_ACCESS_KEY_ID != '' || secrets.AWS_ROLE_TO_ASSUME != '' }}
     permissions:
       id-token: write
       contents: read
@@ -26,7 +28,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Configure AWS credentials
+      - name: Configure AWS credentials (IAM User)
+        if: ${{ secrets.AWS_ACCESS_KEY_ID != '' }}
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-south-1' }}
+
+      - name: Configure AWS credentials (OIDC Role)
+        if: ${{ secrets.AWS_ACCESS_KEY_ID == '' && secrets.AWS_ROLE_TO_ASSUME != '' }}
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
@@ -66,3 +77,5 @@ jobs:
           aws ecs update-service --cluster archivora --service archivora-api --force-new-deployment
           aws ecs update-service --cluster archivora --service archivora-worker --force-new-deployment
           aws ecs update-service --cluster archivora --service archivora-frontend --force-new-deployment
+
+          
