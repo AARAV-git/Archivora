@@ -182,9 +182,11 @@ jobs:
 
       - name: Run database migration task
         env:
-          REGISTRY: ${{ needs.build-backend.outputs.registry }}
+          AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
           NETCONF: ${{ secrets.ECS_NETCONF }}
         run: |
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          REGISTRY="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
           echo "$REGISTRY/archivora-backend:$IMAGE_TAG" > image-uri.txt
           bash deployment/aws/scripts/run-migration.sh
 
@@ -203,8 +205,10 @@ jobs:
 
       - name: Update ECS services (API, Worker, Frontend)
         env:
-          REGISTRY: ${{ needs.build-backend.outputs.registry }}
+          AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
         run: |
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          REGISTRY="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
           update_ecs_service() {
             local FAMILY="$1"
             local SERVICE="$2"
