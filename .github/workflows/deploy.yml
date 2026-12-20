@@ -75,27 +75,25 @@ jobs:
         if: steps.check.outputs.ready == 'true'
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          TAG: ${{ github.sha }}
+          TAG: ${{ github.sha }}-${{ github.run_number }}-${{ github.run_attempt }}
         run: |
-          docker build -t "$REGISTRY/archivora-backend:$TAG" -t "$REGISTRY/archivora-backend:latest" archivora-backend/backend
+          docker build -t "$REGISTRY/archivora-backend:$TAG" archivora-backend/backend
           docker push "$REGISTRY/archivora-backend:$TAG"
-          docker push "$REGISTRY/archivora-backend:latest"
 
       - name: Build and push frontend image
         if: steps.check.outputs.ready == 'true'
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          TAG: ${{ github.sha }}
+          TAG: ${{ github.sha }}-${{ github.run_number }}-${{ github.run_attempt }}
         run: |
-          docker build --build-arg NEXT_PUBLIC_API_URL="${{ vars.NEXT_PUBLIC_API_URL || '/api/v1' }}" -t "$REGISTRY/archivora-frontend:$TAG" -t "$REGISTRY/archivora-frontend:latest" archivora-frontend/frontend
+          docker build --build-arg NEXT_PUBLIC_API_URL="${{ vars.NEXT_PUBLIC_API_URL || '/api/v1' }}" -t "$REGISTRY/archivora-frontend:$TAG" archivora-frontend/frontend
           docker push "$REGISTRY/archivora-frontend:$TAG"
-          docker push "$REGISTRY/archivora-frontend:latest"
 
       - name: Run database migration task
         if: steps.check.outputs.ready == 'true'
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          TAG: ${{ github.sha }}
+          TAG: ${{ github.sha }}-${{ github.run_number }}-${{ github.run_attempt }}
           NETCONF: ${{ secrets.ECS_NETCONF }}
         run: |
           echo "$REGISTRY/archivora-backend:$TAG" > image-uri.txt
@@ -103,10 +101,24 @@ jobs:
 
       - name: Update ECS services (API, Worker, Frontend)
         if: steps.check.outputs.ready == 'true'
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          TAG: ${{ github.sha }}-${{ github.run_number }}-${{ github.run_attempt }}
         run: |
-          aws ecs update-service --cluster archivora --service archivora-api --force-new-deployment
-          aws ecs update-service --cluster archivora --service archivora-worker --force-new-deployment
-          aws ecs update-service --cluster archivora --service archivora-frontend --force-new-deployment
+          update_ecs_service() {
+            local FAMILY="$1"
+            local SERVICE="$2"
+            local IMAGE="$3"
+            local TD_JSON
+            TD_JSON=$(aws ecs describe-task-definition --task-definition "$FAMILY" --query taskDefinition | \
+              jq --arg i "$IMAGE" 'del(.taskDefinitionArn,.revision,.status,.requiresAttributes,.compatibilities,.registeredAt,.registeredBy) | .containerDefinitions[0].image=$i')
+            local NEW_TD
+            NEW_TD=$(aws ecs register-task-definition --cli-input-json "$TD_JSON" --query taskDefinition.taskDefinitionArn --output text)
+            aws ecs update-service --cluster archivora --service "$SERVICE" --task-definition "$NEW_TD" --force-new-deployment
+          }
+          update_ecs_service "archivora-api" "archivora-api" "$REGISTRY/archivora-backend:$TAG"
+          update_ecs_service "archivora-worker" "archivora-worker" "$REGISTRY/archivora-backend:$TAG"
+          update_ecs_service "archivora-frontend" "archivora-frontend" "$REGISTRY/archivora-frontend:$TAG"
 
       - name: Print deployed URL
         if: steps.check.outputs.ready == 'true'
