@@ -19,17 +19,40 @@ jobs:
   deploy-aws:
     name: Trigger AWS Deployment
     runs-on: ubuntu-latest
-    if: ${{ secrets.AWS_ACCESS_KEY_ID != '' || secrets.AWS_ROLE_TO_ASSUME != '' }}
     permissions:
       id-token: write
       contents: read
 
     steps:
+      - name: Check AWS deployment configuration
+        id: check
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          ECS_NETCONF: ${{ secrets.ECS_NETCONF }}
+        run: |
+          if [ -z "$AWS_ACCESS_KEY_ID" ] && [ -z "$AWS_ROLE_TO_ASSUME" ]; then
+            echo "AWS credentials not configured; skipping deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "auth=none" >> "$GITHUB_OUTPUT"
+          elif [ -z "$ECS_NETCONF" ]; then
+            echo "ECS_NETCONF secret not set yet (run terraform apply first); skipping deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "auth=missing_netconf" >> "$GITHUB_OUTPUT"
+          elif [ -n "$AWS_ACCESS_KEY_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "auth=iam" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "auth=oidc" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout repository
+        if: steps.check.outputs.ready == 'true'
         uses: actions/checkout@v4
 
       - name: Configure AWS credentials (IAM User)
-        if: ${{ secrets.AWS_ACCESS_KEY_ID != '' }}
+        if: steps.check.outputs.ready == 'true' && steps.check.outputs.auth == 'iam'
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
@@ -37,17 +60,19 @@ jobs:
           aws-region: ${{ vars.AWS_REGION || 'ap-south-1' }}
 
       - name: Configure AWS credentials (OIDC Role)
-        if: ${{ secrets.AWS_ACCESS_KEY_ID == '' && secrets.AWS_ROLE_TO_ASSUME != '' }}
+        if: steps.check.outputs.ready == 'true' && steps.check.outputs.auth == 'oidc'
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
           aws-region: ${{ vars.AWS_REGION || 'ap-south-1' }}
 
       - name: Login to Amazon ECR
+        if: steps.check.outputs.ready == 'true'
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
       - name: Build and push backend image
+        if: steps.check.outputs.ready == 'true'
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           TAG: ${{ github.sha }}
@@ -56,6 +81,7 @@ jobs:
           docker push "$REGISTRY/archivora-backend:$TAG"
 
       - name: Build and push frontend image
+        if: steps.check.outputs.ready == 'true'
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           TAG: ${{ github.sha }}
@@ -64,6 +90,7 @@ jobs:
           docker push "$REGISTRY/archivora-frontend:$TAG"
 
       - name: Run database migration task
+        if: steps.check.outputs.ready == 'true'
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           TAG: ${{ github.sha }}
@@ -73,6 +100,7 @@ jobs:
           bash deployment/aws/scripts/run-migration.sh
 
       - name: Update ECS services (API, Worker, Frontend)
+        if: steps.check.outputs.ready == 'true'
         run: |
           aws ecs update-service --cluster archivora --service archivora-api --force-new-deployment
           aws ecs update-service --cluster archivora --service archivora-worker --force-new-deployment
