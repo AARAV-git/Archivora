@@ -18,7 +18,7 @@
 ![Terraform](https://img.shields.io/badge/IaC-Terraform-7B42BC?style=flat-square&logo=terraform&logoColor=white)
 ![Gemini](https://img.shields.io/badge/AI-Google_Gemini-4285F4?style=flat-square&logo=google&logoColor=white)
 
-[Live App](http://archivora-alb-2012939275.ap-south-1.elb.amazonaws.com) • [How It Works](#-how-it-works) • [Architecture](#-architecture) • [Quick Start](#-quick-start) • [API Overview](#-api-overview) • [CI/CD & AWS Deployment](#-cicd--aws-deployment)
+[Live App](https://dl4vof84g9htv.cloudfront.net) • [How It Works](#-how-it-works) • [Architecture](#-architecture) • [Quick Start](#-quick-start) • [API Overview](#-api-overview) • [CI/CD & AWS Deployment](#-cicd--aws-deployment)
 
 </div>
 
@@ -30,8 +30,8 @@ LinkedIn is full of high-signal posts, technical diagrams, research summaries, a
 
 ## 🌐 Live Deployment
 
-- **Frontend App**: http://archivora-alb-2012939275.ap-south-1.elb.amazonaws.com
-- **API Health Check**: http://archivora-alb-2012939275.ap-south-1.elb.amazonaws.com/api/v1/health
+- **Frontend App (HTTPS)**: https://dl4vof84g9htv.cloudfront.net
+- **API Health Check**: https://dl4vof84g9htv.cloudfront.net/api/v1/health
 
 ---
 
@@ -66,7 +66,8 @@ LinkedIn is full of high-signal posts, technical diagrams, research summaries, a
 
 ```mermaid
 flowchart LR
-    User(["👤 User Browser<br/>HTTPS / SSE"]) --> ALB["⚖️ Application Load Balancer<br/>(archivora-alb)"]
+    User(["👤 User Browser<br/>HTTPS / SSE"]) --> CF["🛡️ Amazon CloudFront<br/>(HTTPS / TLS Edge)"]
+    CF --> ALB["⚖️ Application Load Balancer<br/>(archivora-alb)"]
 
     subgraph VPC["☁️ AWS VPC (ap-south-1)"]
         direction LR
@@ -98,6 +99,7 @@ flowchart LR
     Worker -->|"NAT Gateway"| Gemini
 
     classDef client fill:#0F172A,stroke:#38BDF8,stroke-width:2px,color:#F8FAFC
+    classDef cdn fill:#3B0764,stroke:#C084FC,stroke-width:2px,color:#FAF5FF
     classDef edge fill:#1E293B,stroke:#F59E0B,stroke-width:2px,color:#FEF3C7
     classDef web fill:#111827,stroke:#60A5FA,stroke-width:2px,color:#EFF6FF
     classDef api fill:#064E3B,stroke:#10B981,stroke-width:2px,color:#ECFDF5
@@ -108,6 +110,7 @@ flowchart LR
     classDef ai fill:#4C1D95,stroke:#A78BFA,stroke-width:2px,color:#F5F3FF
 
     class User client
+    class CF cdn
     class ALB edge
     class Web web
     class API api
@@ -128,7 +131,7 @@ flowchart LR
 | **Database** | Amazon RDS for PostgreSQL 16 + `pgvector` + `pg_trgm` |
 | **AI / Embeddings** | Google Gemini (`gemini-2.5-flash`, `gemini-embedding-001`) |
 | **Object Storage** | Amazon S3 (private bucket, IAM task role, presigned URLs) |
-| **Infrastructure & CI/CD** | AWS ECS Fargate, ALB, ECR (immutable tags), Secrets Manager, Terraform, GitHub Actions |
+| **Infrastructure & CI/CD** | AWS CloudFront (HTTPS), ECS Fargate, ALB, ECR (immutable tags), Secrets Manager, Terraform, GitHub Actions |
 
 ---
 
@@ -144,7 +147,7 @@ Archivora/
 │   ├── ci-backend.yml          # Path-scoped backend CI (pytest + Docker build)
 │   └── ci-frontend.yml         # Path-scoped frontend CI (lint + typecheck + test + Docker build)
 ├── deployment/aws/
-│   ├── terraform/              # VPC, NAT, S3 Gateway Endpoint, ECR, S3, RDS, ElastiCache, ECS, ALB
+│   ├── terraform/              # VPC, NAT, S3 Gateway Endpoint, ECR, S3, RDS, ElastiCache, ECS, ALB, CloudFront
 │   ├── task-definitions/       # ECS Fargate task definitions (api, worker, web, migrate)
 │   ├── pipelines/              # AWS CodeBuild PR check spec
 │   └── scripts/                # run-migration.sh (one-off ECS Alembic migration runner)
