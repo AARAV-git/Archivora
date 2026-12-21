@@ -175,7 +175,7 @@ export function ProcessingTimeline({
                   Retry failed job
                 </Button>
               )}
-              {isDone && job.post_id && (
+              {(isDone || isReviewRequired) && job.post_id && (
                 <Link href={ROUTES.contentDetail(job.post_id)}>
                   <Button variant="primary" size="sm">
                     View Saved Knowledge
@@ -249,11 +249,13 @@ export function ProcessingTimeline({
                 />
                 <div>
                   <h3 className="text-sm font-semibold text-amber-950">
-                    Classification review required
+                    Review requested
                   </h3>
                   <p className="mt-0.5 text-xs text-amber-900">
-                    {reviewPrompt?.reason ||
-                      'AI classification confidence was below the automatic approval threshold. Choose the right domain and topic to resume documentation and indexing.'}
+                    {reviewPrompt?.message ||
+                      reviewPrompt?.reason ||
+                      job.error_message ||
+                      'Please review or confirm the domain and topic for this post.'}
                   </p>
                   {(reviewPrompt?.suggested_domain || reviewPrompt?.domain_suggested) && (
                     <p className="mt-1.5 text-xs font-medium text-amber-950">

@@ -44,7 +44,7 @@ def finalize_job(self, job_id: str):
             return
         if job.status == ProcessingStatus.FAILED:
             return
-        flags = (job.options or {}).get("review_flags", [])
+        flags = [f for f in (job.options or {}).get("review_flags", []) if f not in ("text_may_be_truncated", "low_ocr_confidence")]
         if flags and not post.needs_review:
             post.needs_review, post.review_reason = True, flags[0]
         processing.start_stage(db, job, Stage.FINALIZE, "Finishing up")
