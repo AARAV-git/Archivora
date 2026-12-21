@@ -3,12 +3,14 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from app.core.exceptions import ContentRestrictedError, PermanentError, TransientError
+from app.core.exceptions import ContentRestrictedError, PermanentError, TransientError, ValidationFailedError
 from app.core.text import clean_text
 from app.config import get_settings
-from app.models.enums import DocumentKind, FetchStatus, SourceKind, Stage
+from app.models.enums import AttachmentKind, DocumentKind, FetchStatus, SourceKind, Stage, StorageKind
 from app.repositories import content_repository as repo
+from app.services import files
 from app.services.ingestion import linkedin
+from app.services.validation import IMAGE_KINDS, validate_upload
 from app.tasks.base import run_stage
 from app.tasks.celery_app import celery_app
 
@@ -45,11 +47,44 @@ def _work(db, job, post):
     source.fetched_at = datetime.now(timezone.utc)
     repo.replace_document(db, user_id=post.user_id, post_id=post.id, attachment_id=None, kind=DocumentKind.LINK_TEXT, text_=text,
                           extraction_method="html")
+
+    # Download any public post images so Vision OCR + AI analysis can read them and show them in the UI.
+    attached_images = 0
+    max_img_bytes = get_settings().max_image_mb * 1024 * 1024
+    for idx, img_url in enumerate(result.image_urls[:4], start=1):
+        downloaded = linkedin.safe_get_media(img_url, max_bytes=max_img_bytes)
+        if not downloaded:
+            continue
+        raw_bytes, ctype = downloaded
+        try:
+            vf = validate_upload(f"post-image-{idx}.jpg", ctype, raw_bytes, allowed=IMAGE_KINDS)
+        except ValidationFailedError:
+            continue
+        if repo.find_attachment_by_hash(db, post.id, vf.sha256):
+            continue
+        obj = files.store_bytes(db, user_id=post.user_id, data=raw_bytes, vf=vf, kind=StorageKind.ATTACHMENT, post_id=post.id)
+        repo.add_attachment(
+            db,
+            user_id=post.user_id,
+            post_id=post.id,
+            storage_object_id=obj.id,
+            kind=AttachmentKind.IMAGE,
+            filename=vf.filename,
+            content_type=vf.content_type,
+            size_bytes=vf.size_bytes,
+            sha256=vf.sha256,
+        )
+        attached_images += 1
+
     if result.truncated:
         opts = dict(job.options or {})
         opts["review_flags"] = [*opts.get("review_flags", []), "text_may_be_truncated"]
         job.options = opts
-    return f"Retrieved {len(text)} characters from LinkedIn.", {"chars": len(text), "truncated": result.truncated}, False
+    return (
+        f"Retrieved {len(text)} characters" + (f" and {attached_images} image(s)" if attached_images else "") + " from LinkedIn.",
+        {"chars": len(text), "images": attached_images, "truncated": result.truncated},
+        False,
+    )
 
 
 @celery_app.task(name="archivora.ingestion.fetch_content", bind=True, acks_late=True, max_retries=5)

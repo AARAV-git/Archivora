@@ -72,6 +72,25 @@ export function ScreenshotUploadForm() {
     if (inputRef.current) inputRef.current.value = '';
   };
 
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const pasted = item.getAsFile();
+          if (pasted) {
+            e.preventDefault();
+            handleSelectedFile(pasted);
+            break;
+          }
+        }
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  });
+
   const handleRemove = () => {
     setValidationError(null);
     clearDuplicateInfo();
@@ -80,6 +99,25 @@ export function ScreenshotUploadForm() {
     setScreenshotFile(null);
     if (inputRef.current) inputRef.current.value = '';
   };
+
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const pasted = item.getAsFile();
+          if (pasted) {
+            e.preventDefault();
+            handleSelectedFile(pasted);
+            break;
+          }
+        }
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

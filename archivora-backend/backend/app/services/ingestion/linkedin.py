@@ -48,6 +48,7 @@ class FetchedPost:
     author_profile_url: str | None = None
     posted_at: datetime | None = None
     truncated: bool = False
+    image_urls: list[str] = field(default_factory=list)
     meta: dict = field(default_factory=dict)
 
 
@@ -156,6 +157,66 @@ def _parse_dt(v) -> datetime | None:
         return None
 
 
+def _is_media_host(host: str) -> bool:
+    host = host.lower().rstrip(".")
+    return (
+        is_linkedin_host(host)
+        or host == "licdn.com"
+        or host.endswith(".licdn.com")
+    )
+
+
+def _extract_jsonld_images(raw_image) -> list[str]:
+    urls: list[str] = []
+    items = raw_image if isinstance(raw_image, list) else [raw_image]
+    for item in items:
+        if isinstance(item, str) and item.startswith("https://"):
+            urls.append(item)
+        elif isinstance(item, dict):
+            u = item.get("url") or item.get("contentUrl")
+            if isinstance(u, str) and u.startswith("https://"):
+                urls.append(u)
+    return urls
+
+
+def _is_post_media_url(url: str) -> bool:
+    low = url.lower()
+    if not low.startswith("https://"):
+        return False
+    if "static.licdn.com" in low or "profile-displayphoto-shrink_100" in low or "company-logo_100" in low:
+        return False
+    return True
+
+
+def safe_get_media(url: str, *, max_bytes: int, max_hops: int = 3) -> tuple[bytes, str | None] | None:
+    """Download a public LinkedIn/licdn.com image safely without following redirects off-domain or to private IPs."""
+    s = get_settings()
+    headers = {"User-Agent": s.linkedin_user_agent, "Accept": "image/*,*/*;q=0.8"}
+    current = url
+    try:
+        with httpx.Client(timeout=s.linkedin_fetch_timeout_seconds, follow_redirects=False, headers=headers) as client:
+            for _ in range(max_hops + 1):
+                u = urlparse(current)
+                host = (u.hostname or "").lower()
+                if u.scheme != "https" or u.username or u.password or not _is_media_host(host) or not _host_is_public(host):
+                    return None
+                with client.stream("GET", current) as resp:
+                    if resp.status_code in (301, 302, 303, 307, 308) and resp.headers.get("location"):
+                        current = urljoin(current, resp.headers["location"])
+                        continue
+                    if resp.status_code >= 400:
+                        return None
+                    body = bytearray()
+                    for chunk in resp.iter_bytes():
+                        body.extend(chunk)
+                        if len(body) > max_bytes:
+                            return None
+                    return bytes(body), resp.headers.get("content-type")
+    except httpx.HTTPError:
+        return None
+    return None
+
+
 def parse_post_html(html: str) -> FetchedPost:
     soup = BeautifulSoup(html, "html.parser")
     title_tag = (soup.title.string or "").strip() if soup.title and soup.title.string else ""
@@ -185,6 +246,9 @@ def parse_post_html(html: str) -> FetchedPost:
                 out.author_profile_url = author.get("url")
                 out.author_headline = author.get("jobTitle")
             out.posted_at = _parse_dt(node.get("datePublished"))
+            for img_u in _extract_jsonld_images(node.get("image")):
+                if _is_post_media_url(img_u) and img_u not in out.image_urls:
+                    out.image_urls.append(img_u)
             out.meta["source"] = "json-ld"
             break
         if out.text:
@@ -198,6 +262,13 @@ def parse_post_html(html: str) -> FetchedPost:
         ogt = soup.find("meta", property="og:title")
         if ogt and ogt.get("content") and not out.title:
             out.title = ogt["content"]
+
+    for prop in ("og:image", "twitter:image"):
+        for tag in soup.find_all("meta", attrs={"property": prop}) + soup.find_all("meta", attrs={"name": prop}):
+            c = tag.get("content")
+            if isinstance(c, str) and _is_post_media_url(c) and c not in out.image_urls:
+                out.image_urls.append(c)
+    out.image_urls = out.image_urls[:4]
 
     out.text = (out.text or "").strip()
     if len(out.text) < get_settings().min_post_text_chars:
