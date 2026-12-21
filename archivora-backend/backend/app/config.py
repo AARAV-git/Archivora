@@ -70,6 +70,12 @@ class Settings(BaseSettings):
     gemini_max_retries: int = 3
     gemini_max_output_tokens: int = 4096
 
+    # --- AWS Bedrock AI Fallback ----------------------------------------
+    bedrock_fallback_enabled: bool = True
+    bedrock_region: str | None = None
+    bedrock_model: str = "apac.amazon.nova-lite-v1:0"
+    bedrock_embedding_model: str = "amazon.titan-embed-text-v2:0"
+
     # --- Object Storage (AWS S3 in production, MinIO/R2 compatible) ------
     s3_bucket: str | None = None
     aws_region: str = "ap-south-1"

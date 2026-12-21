@@ -148,9 +148,56 @@ class GeminiClient:
         return out
 
 
+class FallbackAIClient:
+    """Tries primary AI client (Gemini) and falls back to secondary (AWS Bedrock) on failure."""
+
+    def __init__(self, primary: AIClient, fallback: AIClient):
+        self._primary = primary
+        self._fallback = fallback
+        self.model_name = primary.model_name
+        self.embedding_model_name = primary.embedding_model_name
+
+    def generate_structured(
+        self,
+        *,
+        system: str,
+        prompt: str,
+        schema: type[T],
+        media: list[tuple[bytes, str]] | None = None,
+    ) -> tuple[T, Usage]:
+        try:
+            return self._primary.generate_structured(
+                system=system, prompt=prompt, schema=schema, media=media
+            )
+        except Exception as exc:
+            log.warning(
+                "primary AI generate_structured failed; falling back to AWS Bedrock",
+                extra={"error": str(exc)},
+            )
+            return self._fallback.generate_structured(
+                system=system, prompt=prompt, schema=schema, media=media
+            )
+
+    def embed(self, texts: list[str], *, query: bool = False) -> list[list[float]]:
+        try:
+            return self._primary.embed(texts, query=query)
+        except Exception as exc:
+            log.warning(
+                "primary AI embed failed; falling back to AWS Bedrock",
+                extra={"error": str(exc)},
+            )
+            return self._fallback.embed(texts, query=query)
+
+
 @lru_cache
 def get_ai_client() -> AIClient:
-    if get_settings().ai_provider == "fake":
+    s = get_settings()
+    if s.ai_provider == "fake":
         from app.integrations.gemini.fake import FakeAIClient
         return FakeAIClient()
-    return GeminiClient()
+
+    primary = GeminiClient()
+    if s.bedrock_fallback_enabled:
+        from app.integrations.bedrock.client import BedrockClient
+        return FallbackAIClient(primary, BedrockClient())
+    return primary
