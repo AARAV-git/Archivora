@@ -2,7 +2,7 @@ import { BrandLogo } from '@/components/common/BrandLogo';
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#F8FAFC] lg:grid lg:grid-cols-2">
+    <div className="min-h-dvh overflow-x-hidden bg-[#F8FAFC] lg:grid lg:grid-cols-2">
       {/* Left Brand Panel (Desktop) */}
       <div className="hidden lg:flex lg:flex-col lg:justify-between bg-[#001D35] p-12 text-white">
         <BrandLogo href="/" theme="dark" size="lg" />
@@ -40,8 +40,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       </div>
 
       {/* Right Auth Form Container */}
-      <div className="flex min-h-screen flex-col items-center justify-center px-4 py-10 sm:px-8">
-        <div className="mb-8 lg:hidden">
+      <div className="flex min-h-dvh flex-col items-center justify-center px-4 py-8 sm:px-8 sm:py-10">
+        <div className="mb-6 sm:mb-8 lg:hidden">
           <BrandLogo href="/" size="lg" />
         </div>
         <div className="w-full max-w-md">{children}</div>

@@ -6,8 +6,15 @@ const DEFAULT_API_URL = 'http://localhost:8000/api/v1';
 
 export function getApiBaseUrl(): string {
   const configured = process.env.NEXT_PUBLIC_API_URL?.trim();
-  if (!configured) return DEFAULT_API_URL;
-  return configured.replace(/\/+$/, '');
+  if (configured) return configured.replace(/\/+$/, '');
+  if (
+    typeof window !== 'undefined' &&
+    window.location.hostname !== 'localhost' &&
+    window.location.hostname !== '127.0.0.1'
+  ) {
+    return '/api/v1';
+  }
+  return DEFAULT_API_URL;
 }
 
 export function getBackendOriginUrl(): string {

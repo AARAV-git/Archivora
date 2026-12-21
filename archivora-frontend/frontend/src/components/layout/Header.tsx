@@ -72,7 +72,7 @@ export function Header() {
     .toUpperCase();
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-xs sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 sm:gap-3 border-b border-slate-200 bg-white/95 px-3 backdrop-blur-xs sm:px-6">
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
@@ -109,9 +109,9 @@ export function Header() {
             onChange={(e) => setQuickQuery(e.target.value)}
             placeholder="Search saved posts by keyword or meaning…"
             aria-label="Quick search saved knowledge"
-            className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-14 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#00A67E] focus:bg-white transition-colors"
+            className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 md:pr-14 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#00A67E] focus:bg-white transition-colors"
           />
-          <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-400">
+          <kbd className="hidden md:inline-block pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-400">
             Ctrl K
           </kbd>
         </div>

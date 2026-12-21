@@ -41,11 +41,11 @@ export function SettingsView() {
             </div>
             <div>
               <dt className="text-xs font-medium text-slate-500">Email address</dt>
-              <dd className="mt-1 font-semibold text-[#001D35]">{user?.email ?? '—'}</dd>
+              <dd className="mt-1 font-semibold text-[#001D35] break-all">{user?.email ?? '—'}</dd>
             </div>
             <div>
               <dt className="text-xs font-medium text-slate-500">Account ID</dt>
-              <dd className="mt-1 font-mono text-xs text-slate-600">{user?.id ?? '—'}</dd>
+              <dd className="mt-1 font-mono text-xs text-slate-600 break-all">{user?.id ?? '—'}</dd>
             </div>
             <div>
               <dt className="text-xs font-medium text-slate-500">Configured Backend API</dt>

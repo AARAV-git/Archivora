@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     log_json: bool = True
     api_v1_prefix: str = "/api/v1"
-    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    cors_origins: list[str] | str = Field(default_factory=lambda: ["http://localhost:3000"])
 
     # --- database (Neon) -------------------------------------------------
     # Use Neon's *pooled* URL for the API and the *direct* URL for migrations.

@@ -9,7 +9,7 @@ import { Sidebar } from './Sidebar';
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <ProtectedRoute>
-      <div className="flex min-h-screen bg-[#F8FAFC] text-slate-900">
+      <div className="flex min-h-dvh overflow-x-hidden bg-[#F8FAFC] text-slate-900">
         <Sidebar />
         <MobileNav />
         <div className="flex min-w-0 flex-1 flex-col">

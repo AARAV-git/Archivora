@@ -95,7 +95,7 @@ describe('Authentication Components', () => {
 
     await user.type(screen.getByLabelText(/full name/i), 'Jane Doe');
     await user.type(screen.getByLabelText(/email address/i), 'jane@example.com');
-    await user.type(screen.getByLabelText(/^password$/i), 'weakpass');
+    await user.type(screen.getByLabelText(/^password$/i), 'weakpassword');
     await user.type(screen.getByLabelText(/^confirm password$/i), 'different');
     await user.click(screen.getByRole('button', { name: /create account/i }));
 

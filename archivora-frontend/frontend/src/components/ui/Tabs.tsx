@@ -27,7 +27,7 @@ export function Tabs<T extends string>({
     <div
       role="tablist"
       className={cn(
-        'inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-slate-100/75 p-1',
+        'inline-flex max-w-full flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-slate-100/75 p-1',
         className,
       )}
     >

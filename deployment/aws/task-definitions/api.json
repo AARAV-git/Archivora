@@ -22,7 +22,7 @@
         { "name": "GEMINI_EMBEDDING_MODEL", "value": "gemini-embedding-001" },
         { "name": "S3_BUCKET", "value": "archivora-files-781381449930" },
         { "name": "AWS_REGION", "value": "ap-south-1" },
-        { "name": "CORS_ORIGINS", "value": "https://dl4vof84g9htv.cloudfront.net,http://archivora-alb-2012939275.ap-south-1.elb.amazonaws.com" }
+        { "name": "CORS_ORIGINS", "value": "[\"https://dl4vof84g9htv.cloudfront.net\",\"http://archivora-alb-2012939275.ap-south-1.elb.amazonaws.com\"]" }
       ],
       "secrets": [
         { "name": "DATABASE_URL", "valueFrom": "arn:aws:secretsmanager:ap-south-1:781381449930:secret:archivora/DATABASE_URL" },

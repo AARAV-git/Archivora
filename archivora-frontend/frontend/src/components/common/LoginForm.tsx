@@ -19,6 +19,11 @@ export function LoginForm() {
   const expired = searchParams.get('expired') === '1';
 
   const { login, isSubmitting, authError, enterDevPreview } = useAuth();
+  const devPreviewAllowed = process.env.NEXT_PUBLIC_ENABLE_DEV_PREVIEW === 'true';
+  const registerHref =
+    nextPath && nextPath !== ROUTES.dashboard
+      ? `${ROUTES.register}?next=${encodeURIComponent(nextPath)}`
+      : ROUTES.register;
   const [showPassword, setShowPassword] = useState(false);
 
   const {
@@ -109,25 +114,27 @@ export function LoginForm() {
         <div className="pt-2 text-center text-sm text-slate-600">
           Don&apos;t have an account?{' '}
           <Link
-            href={ROUTES.register}
+            href={registerHref}
             className="font-semibold text-[#008E6B] hover:text-[#007358] hover:underline"
           >
             Create account
           </Link>
         </div>
 
-        <div className="border-t border-slate-100 pt-4">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="w-full text-slate-600"
-            onClick={() => enterDevPreview(nextPath)}
-          >
-            <FlaskConical className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
-            Explore UI in Offline Dev Preview (Sample Data)
-          </Button>
-        </div>
+        {devPreviewAllowed && (
+          <div className="border-t border-slate-100 pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full text-slate-600"
+              onClick={() => enterDevPreview(nextPath)}
+            >
+              <FlaskConical className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+              Explore UI in Offline Dev Preview (Sample Data)
+            </Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

@@ -47,11 +47,11 @@ export default function LandingPage() {
   }, [hydrated, canAccessApp, router]);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
+    <div className="min-h-dvh overflow-x-hidden bg-[#F8FAFC] text-slate-900 flex flex-col">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
           <BrandLogo href="/" size="md" />
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <Link href={ROUTES.login}>
               <Button variant="ghost" size="sm">
                 Sign in
@@ -80,15 +80,15 @@ export default function LandingPage() {
               document takeaways, browse automatically organized domains and topics, and search
               later by keyword or meaning.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link href={ROUTES.register}>
-                <Button variant="primary" size="lg">
+            <div className="mt-8 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
+              <Link href={ROUTES.register} className="w-full sm:w-auto">
+                <Button variant="primary" size="lg" className="w-full sm:w-auto">
                   Create your library
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </Link>
-              <Link href={ROUTES.login}>
-                <Button variant="outline" size="lg">
+              <Link href={ROUTES.login} className="w-full sm:w-auto">
+                <Button variant="outline" size="lg" className="w-full sm:w-auto">
                   Sign in to workspace
                 </Button>
               </Link>

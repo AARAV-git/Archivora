@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
@@ -13,6 +14,13 @@ import { ROUTES } from '@/lib/utils/constants';
 import { registerSchema, type RegisterFormValues } from '@/lib/validators/auth';
 
 export function RegisterForm() {
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get('next') || ROUTES.dashboard;
+  const loginHref =
+    nextPath && nextPath !== ROUTES.dashboard
+      ? `${ROUTES.login}?next=${encodeURIComponent(nextPath)}`
+      : ROUTES.login;
+
   const { register: registerAccount, isSubmitting, authError } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -32,11 +40,14 @@ export function RegisterForm() {
   });
 
   const onSubmit = async (values: RegisterFormValues) => {
-    await registerAccount({
-      full_name: values.full_name,
-      email: values.email,
-      password: values.password,
-    });
+    await registerAccount(
+      {
+        full_name: values.full_name,
+        email: values.email,
+        password: values.password,
+      },
+      nextPath,
+    );
   };
 
   return (
@@ -84,8 +95,8 @@ export function RegisterForm() {
             label="Password"
             type={showPassword ? 'text' : 'password'}
             autoComplete="new-password"
-            placeholder="At least 8 characters"
-            hint="Use 8+ chars including uppercase, lowercase, a digit, and a symbol."
+            placeholder="At least 10 characters"
+            hint="Use 10+ chars including uppercase, lowercase, a digit, and a symbol."
             leftAdornment={<Lock className="h-4 w-4" />}
             error={errors.password?.message}
             rightAdornment={
@@ -135,7 +146,7 @@ export function RegisterForm() {
         <div className="pt-2 text-center text-sm text-slate-600">
           Already have an account?{' '}
           <Link
-            href={ROUTES.login}
+            href={loginHref}
             className="font-semibold text-[#008E6B] hover:text-[#007358] hover:underline"
           >
             Sign in
