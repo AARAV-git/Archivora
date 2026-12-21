@@ -24,7 +24,7 @@ from app.core.exceptions import ValidationFailedError
 log = logging.getLogger(__name__)
 
 SHORT_HOSTS = {"lnkd.in", "www.lnkd.in"}
-_ID_RE = re.compile(r"(?:urn:li:(?:activity|ugcPost|share):|activity-|ugcPost-|share-)(\d{10,25})")
+_ID_RE = re.compile(r"(?:urn:li:)?(activity|ugcPost|share)[:\-](\d{10,25})")
 _POST_TYPES = {"socialmediaposting", "article", "newsarticle", "blogposting", "discussionforumposting"}
 _GENERIC_TITLES = ("sign up | linkedin", "log in or sign up", "join linkedin", "linkedin: log in", "authwall")
 _RESTRICTED_STATUSES = {401, 403, 429, 999}
@@ -75,15 +75,16 @@ def parse_linkedin_url(raw: str) -> ParsedUrl:
     path = unquote(u.path)
     m = _ID_RE.search(path)
     if m:
-        pid = m.group(1)
-        return ParsedUrl(f"https://www.linkedin.com/feed/update/urn:li:activity:{pid}/", pid, "post")
+        urn_kind, pid = m.group(1), m.group(2)
+        return ParsedUrl(f"https://www.linkedin.com/feed/update/urn:li:{urn_kind}:{pid}/", pid, "post")
     if path.startswith("/pulse/"):
         return ParsedUrl("https://www.linkedin.com" + path.rstrip("/"), None, "article")
     q = parse_qs(u.query)
     for v in q.get("updateEntityUrn", []) + q.get("urn", []):
         m = _ID_RE.search(unquote(v))
         if m:
-            return ParsedUrl(f"https://www.linkedin.com/feed/update/urn:li:activity:{m.group(1)}/", m.group(1), "post")
+            urn_kind, pid = m.group(1), m.group(2)
+            return ParsedUrl(f"https://www.linkedin.com/feed/update/urn:li:{urn_kind}:{pid}/", pid, "post")
     raise ValidationFailedError("This link does not point to a specific LinkedIn post or article.", code="invalid_url_path")
 
 
