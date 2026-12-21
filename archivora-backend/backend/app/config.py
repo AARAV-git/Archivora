@@ -102,7 +102,7 @@ class Settings(BaseSettings):
     linkedin_fetch_enabled: bool = True
     linkedin_fetch_timeout_seconds: int = 10
     linkedin_fetch_max_bytes: int = 2_000_000
-    linkedin_user_agent: str = "Mozilla/5.0 (compatible; ArchivoraBot/1.0; +https://archivora.app/bot)"
+    linkedin_user_agent: str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
     # --- intelligence tuning --------------------------------------------
     classification_min_confidence: float = 0.55

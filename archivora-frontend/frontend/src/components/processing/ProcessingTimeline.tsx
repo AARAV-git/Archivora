@@ -274,6 +274,27 @@ export function ProcessingTimeline({
                 </div>
               </div>
 
+              {job.error_message?.toLowerCase().includes('retrieved') ||
+              job.error_message?.toLowerCase().includes('paste') ? (
+                <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-amber-200 bg-white p-4 text-xs text-slate-700">
+                  <span className="flex-1">
+                    LinkedIn blocked automated server access to this URL. Paste the post text or
+                    upload a screenshot (<kbd className="rounded border px-1 py-0.5 font-mono text-[10px]">Ctrl+V</kbd>) to run full AI analysis.
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    <Link href={ROUTES.submitLink}>
+                      <Button variant="primary" size="sm">
+                        Paste Post Text
+                      </Button>
+                    </Link>
+                    <Link href={ROUTES.submitScreenshot}>
+                      <Button variant="outline" size="sm">
+                        Upload Screenshot
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+              ) : (
               <form
                 onSubmit={handleConfirmClassification}
                 className="grid gap-3 rounded-xl border border-amber-200 bg-white p-4 sm:grid-cols-3"
@@ -329,6 +350,7 @@ export function ProcessingTimeline({
                   </Button>
                 </div>
               </form>
+              )}
             </div>
           </CardContent>
         )}
