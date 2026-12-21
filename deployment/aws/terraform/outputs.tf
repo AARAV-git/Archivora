@@ -1,3 +1,4 @@
+
 output "vpc_id" {
   value = aws_vpc.main.id
 }
@@ -28,6 +29,14 @@ output "alb_dns_name" {
 
 output "app_url" {
   value = "http://${aws_lb.main.dns_name}"
+}
+
+output "cloudfront_domain_name" {
+  value = aws_cloudfront_distribution.main.domain_name
+}
+
+output "https_app_url" {
+  value = "https://${aws_cloudfront_distribution.main.domain_name}"
 }
 
 output "ecs_netconf" {
