@@ -220,11 +220,23 @@ export function buildTrackerSteps(
       };
     }
 
-    if (jobStatus === 'review_required' && def.key === 'classification') {
+    const isContentRestricted =
+      jobStatus === 'review_required' &&
+      Boolean(
+        job?.error_message?.toLowerCase().includes('retrieved') ||
+          job?.error_message?.toLowerCase().includes('paste'),
+      );
+    const reviewTargetStep: TrackerStepKey = isContentRestricted ? 'extraction' : 'classification';
+
+    if (jobStatus === 'review_required' && def.key === reviewTargetStep) {
       return {
         ...def,
         state: 'review_required',
-        message: liveMessageMap.get(def.key) ?? 'Low classification confidence — human review requested.',
+        message:
+          liveMessageMap.get(def.key) ??
+          (isContentRestricted
+            ? job?.error_message || 'LinkedIn blocked automated access — paste text or upload a screenshot.'
+            : 'Low classification confidence — human review requested.'),
       };
     }
 

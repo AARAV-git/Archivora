@@ -291,6 +291,12 @@ def fetch_post_via_serpapi(canonical_url: str, original_url: str | None = None) 
         queries.append(f"site:linkedin.com {m.group(1)}")
     clean_url = (original_url or canonical_url).split("?", 1)[0]
     queries.append(clean_url)
+    if original_url and "/posts/" in original_url:
+        slug_part = urlparse(original_url).path.split("/posts/", 1)[-1]
+        author_slug = slug_part.split("_", 1)[0]
+        words = re.sub(r"-(?:activity|ugcPost|share)-\d+.*$", "", slug_part.split("_", 1)[-1]).replace("-", " ").strip()
+        if author_slug and words:
+            queries.append(f"site:linkedin.com/posts/{author_slug} {words[:80]}")
 
     try:
         with httpx.Client(timeout=s.linkedin_fetch_timeout_seconds) as client:
@@ -320,7 +326,7 @@ def fetch_post_via_serpapi(canonical_url: str, original_url: str | None = None) 
     return None
 
 
-def fetch_post(canonical_url: str) -> FetchedPost:
+def fetch_post(canonical_url: str, *, original_url: str | None = None) -> FetchedPost:
     s = get_settings()
     if not s.linkedin_fetch_enabled:
         return FetchedPost(status="restricted", meta={"reason": "fetch_disabled"})
@@ -332,7 +338,7 @@ def fetch_post(canonical_url: str) -> FetchedPost:
         return FetchedPost(status="restricted", meta={"reason": "blocked_destination"})
     path = urlparse(final_url).path.lower()
     if resp.status_code in _RESTRICTED_STATUSES or any(p in path for p in ("/authwall", "/login", "/uas/", "/checkpoint")):
-        serp = fetch_post_via_serpapi(canonical_url)
+        serp = fetch_post_via_serpapi(canonical_url, original_url)
         if serp is not None:
             return serp
         return FetchedPost(status="restricted", http_status=resp.status_code, meta={"reason": "authwall"})
@@ -341,7 +347,7 @@ def fetch_post(canonical_url: str) -> FetchedPost:
     result = parse_post_html(body.decode(resp.encoding or "utf-8", errors="replace"))
     result.http_status = resp.status_code
     if result.status == "restricted":
-        serp = fetch_post_via_serpapi(canonical_url)
+        serp = fetch_post_via_serpapi(canonical_url, original_url)
         if serp is not None:
             return serp
     return result
