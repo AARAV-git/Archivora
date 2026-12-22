@@ -22,11 +22,15 @@ def _work(db, job, post):
     if post.text_content:  # user-provided text, or fetched on an earlier run
         return "Post text already available.", None, True
 
-    result = linkedin.fetch_post(source.canonical_url, original_url=source.url)
+    result = linkedin.fetch_post(source.canonical_url)
     if result.status == "failed" and result.http_status in (404, 410) and source.url and source.url != source.canonical_url:
-        fallback_result = linkedin.fetch_post(source.url, original_url=source.url)
+        fallback_result = linkedin.fetch_post(source.url)
         if fallback_result.status != "failed" or fallback_result.http_status not in (404, 410):
             result = fallback_result
+    if result.status == "restricted":
+        serp = linkedin.fetch_post_via_serpapi(source.canonical_url, source.url)
+        if serp is not None:
+            result = serp
     source.http_status = result.http_status
     source.raw_metadata = {**(source.raw_metadata or {}), "fetch": result.meta, "truncated": result.truncated}
     if result.status == "restricted":
