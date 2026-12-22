@@ -29,7 +29,8 @@
         { "name": "DATABASE_URL", "valueFrom": "arn:aws:secretsmanager:ap-south-1:781381449930:secret:archivora/DATABASE_URL" },
         { "name": "REDIS_URL", "valueFrom": "arn:aws:secretsmanager:ap-south-1:781381449930:secret:archivora/REDIS_URL" },
         { "name": "JWT_SECRET", "valueFrom": "arn:aws:secretsmanager:ap-south-1:781381449930:secret:archivora/JWT_SECRET" },
-        { "name": "GEMINI_API_KEY", "valueFrom": "arn:aws:secretsmanager:ap-south-1:781381449930:secret:archivora/GEMINI_API_KEY" }
+        { "name": "GEMINI_API_KEY", "valueFrom": "arn:aws:secretsmanager:ap-south-1:781381449930:secret:archivora/GEMINI_API_KEY" },
+        { "name": "SERPAPI_API_KEY", "valueFrom": "arn:aws:secretsmanager:ap-south-1:781381449930:secret:archivora/SERPAPI_API_KEY" }
       ],
       "logConfiguration": {
         "logDriver": "awslogs",

@@ -279,6 +279,47 @@ def parse_post_html(html: str) -> FetchedPost:
     return out
 
 
+def fetch_post_via_serpapi(canonical_url: str, original_url: str | None = None) -> FetchedPost | None:
+    """Fallback when LinkedIn blocks direct server fetch: look up Google-indexed post snippet via SerpAPI."""
+    s = get_settings()
+    if not s.serpapi_api_key:
+        return None
+    api_key = s.serpapi_api_key.get_secret_value()
+    m = _ID_RE.search(original_url or canonical_url)
+    queries = []
+    if m:
+        queries.append(f"site:linkedin.com {m.group(1)}")
+    clean_url = (original_url or canonical_url).split("?", 1)[0]
+    queries.append(clean_url)
+
+    try:
+        with httpx.Client(timeout=s.linkedin_fetch_timeout_seconds) as client:
+            for q in queries:
+                resp = client.get(
+                    "https://serpapi.com/search.json",
+                    params={"engine": "google", "q": q, "api_key": api_key, "num": 3},
+                )
+                if resp.status_code >= 400:
+                    continue
+                data = resp.json()
+                for item in data.get("organic_results") or []:
+                    snippet = (item.get("snippet") or "").strip()
+                    title = (item.get("title") or "").strip()
+                    if len(snippet) >= s.min_post_text_chars:
+                        clean_title = re.sub(r"\s*\|\s*LinkedIn\s*$", "", title).strip()[:300] or None
+                        return FetchedPost(
+                            status="fetched",
+                            http_status=200,
+                            text=snippet,
+                            title=clean_title,
+                            truncated=True,
+                            meta={"source": "serpapi_google"},
+                        )
+    except (httpx.HTTPError, ValueError):
+        return None
+    return None
+
+
 def fetch_post(canonical_url: str) -> FetchedPost:
     s = get_settings()
     if not s.linkedin_fetch_enabled:
@@ -291,9 +332,16 @@ def fetch_post(canonical_url: str) -> FetchedPost:
         return FetchedPost(status="restricted", meta={"reason": "blocked_destination"})
     path = urlparse(final_url).path.lower()
     if resp.status_code in _RESTRICTED_STATUSES or any(p in path for p in ("/authwall", "/login", "/uas/", "/checkpoint")):
+        serp = fetch_post_via_serpapi(canonical_url)
+        if serp is not None:
+            return serp
         return FetchedPost(status="restricted", http_status=resp.status_code, meta={"reason": "authwall"})
     if resp.status_code >= 400:
         return FetchedPost(status="failed", http_status=resp.status_code, meta={"reason": f"http_{resp.status_code}"})
     result = parse_post_html(body.decode(resp.encoding or "utf-8", errors="replace"))
     result.http_status = resp.status_code
+    if result.status == "restricted":
+        serp = fetch_post_via_serpapi(canonical_url)
+        if serp is not None:
+            return serp
     return result
