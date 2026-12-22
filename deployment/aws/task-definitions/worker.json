@@ -20,7 +20,7 @@
       "environment": [
         { "name": "ENVIRONMENT", "value": "production" },
         { "name": "AI_PROVIDER", "value": "gemini" },
-        { "name": "GEMINI_MODEL", "value": "gemini-2.5-flash" },
+        { "name": "GEMINI_MODEL", "value": "gemini-3.5-flash-lite" },
         { "name": "GEMINI_EMBEDDING_MODEL", "value": "gemini-embedding-001" },
         { "name": "S3_BUCKET", "value": "archivora-files-781381449930" },
         { "name": "AWS_REGION", "value": "ap-south-1" }

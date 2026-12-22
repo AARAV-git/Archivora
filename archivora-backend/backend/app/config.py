@@ -63,7 +63,7 @@ class Settings(BaseSettings):
     # --- Gemini ----------------------------------------------------------
     ai_provider: Literal["gemini", "fake"] = "gemini"
     gemini_api_key: SecretStr | None = None
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     gemini_embedding_model: str = "gemini-embedding-001"
     embedding_dim: int = 768  # changing this requires a migration (vector column size)
     gemini_timeout_seconds: int = 90
