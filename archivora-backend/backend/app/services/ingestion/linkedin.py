@@ -35,6 +35,7 @@ class ParsedUrl:
     canonical_url: str
     external_id: str | None
     kind: str  # post | article | short
+    resolved_url: str | None = None
 
 
 @dataclass
@@ -143,6 +144,7 @@ def resolve_short_link(url: str) -> ParsedUrl:
     parsed = parse_linkedin_url(final_url)
     if parsed.kind == "short":
         raise ValidationFailedError("Could not resolve that short link. Paste the full linkedin.com post URL instead.", code="short_link_unresolved")
+    parsed.resolved_url = final_url
     return parsed
 
 

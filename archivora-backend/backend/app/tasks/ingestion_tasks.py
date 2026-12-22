@@ -23,10 +23,17 @@ def _work(db, job, post):
         return "Post text already available.", None, True
 
     result = linkedin.fetch_post(source.canonical_url)
-    if result.status == "failed" and result.http_status in (404, 410) and source.url and source.url != source.canonical_url:
-        fallback_result = linkedin.fetch_post(source.url)
-        if fallback_result.status != "failed" or fallback_result.http_status not in (404, 410):
-            result = fallback_result
+    if result.status != "fetched" and source.url and source.url != source.canonical_url:
+        alt_url = source.url
+        try:
+            if linkedin.parse_linkedin_url(alt_url).kind == "short":
+                alt_url = linkedin.resolve_short_link(alt_url).resolved_url or alt_url
+        except Exception:
+            pass
+        if alt_url and alt_url != source.canonical_url:
+            fallback_result = linkedin.fetch_post(alt_url)
+            if fallback_result.status == "fetched" or (result.status == "failed" and fallback_result.status != "failed"):
+                result = fallback_result
     if result.status == "restricted":
         serp = linkedin.fetch_post_via_serpapi(source.canonical_url, source.url)
         if serp is not None:

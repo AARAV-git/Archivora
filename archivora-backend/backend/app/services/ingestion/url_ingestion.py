@@ -37,7 +37,7 @@ def submit_link(db: Session, user: User, payload: LinkIngestionRequest, *, idemp
     text = clean_text(payload.text, get_settings().max_text_chars) if payload.text else None
     try:
         post = repo.create_post(db, user_id=user.id, text_content=text, author_name=payload.author_name)
-        repo.create_source(db, user_id=user.id, post_id=post.id, kind=SourceKind.URL, url=payload.url[:2000],
+        repo.create_source(db, user_id=user.id, post_id=post.id, kind=SourceKind.URL, url=(parsed.resolved_url or payload.url)[:2000],
                            canonical_url=parsed.canonical_url, external_id=parsed.external_id,
                            fetch_status=FetchStatus.USER_PROVIDED if text else FetchStatus.PENDING)
         if text:
